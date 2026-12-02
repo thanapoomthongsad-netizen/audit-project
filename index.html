@@ -1,1 +1,1233 @@
-placeholder
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.sheetjs.com; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Audit Project</title>
+<style>
+:root{
+  --bg:#f5f6f4; --panel:#ffffff; --ink:#1d2421; --muted:#5f6b66; --line:#dfe3df; --line2:#c9cfca;
+  --accent:#1f5f4a; --accent-ink:#ffffff; --accent-soft:#e6f0eb;
+  --ok:#1f7a4d; --ok-soft:#e5f3ea; --bad:#b3261e; --bad-soft:#fbe9e7; --warn:#8a5a00; --warn-soft:#fff4d6;
+  --ph:#fff0b3; --ph-ink:#6b4b00;
+  --font:"Sarabun","Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--font)}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header.top h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+header.top .co{color:var(--muted);flex:1;min-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{border:1px solid var(--line2);background:var(--panel);padding:5px 12px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.sm{padding:2px 8px;font-size:13px}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap;padding:8px 16px 0;background:var(--panel);border-bottom:1px solid var(--line)}
+nav.tabs button{border:0;background:none;padding:7px 12px;border-bottom:3px solid transparent;cursor:pointer;color:var(--muted)}
+nav.tabs button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+nav.tabs .num{font-size:11px;color:var(--muted);margin-right:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px}
+.chip{font-size:12.5px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel)}
+.chip.ok{background:var(--ok-soft);border-color:#b9dcc6;color:var(--ok)}
+.chip.bad{background:var(--bad-soft);border-color:#efc2bd;color:var(--bad)}
+.chip.warn{background:var(--warn-soft);border-color:#efd58e;color:var(--warn)}
+main{padding:4px 16px 40px;max-width:1280px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:10px 0}
+.card h2{font-size:17.5px;margin:0 0 8px}
+.card h3{font-size:14.5px;margin:12px 0 6px}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+label.f input,label.f select,label.f textarea{padding:6px 8px;border:1px solid var(--line2);border-radius:6px;background:#fff;color:var(--ink)}
+input[type=text],input[type=search],input[type=number],input:not([type]),select,textarea{border:1px solid var(--line2);border-radius:6px;padding:4px 7px;background:#fff}
+.tblwrap{overflow:auto;border:1px solid var(--line);border-radius:6px}
+table.t{border-collapse:collapse;width:100%;background:#fff}
+table.t th,table.t td{padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+table.t th{background:#f0f2ef;font-weight:600;font-size:13px;position:sticky;top:0;z-index:1}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t tr.sum td{font-weight:600;background:#f7f8f6}
+table.t tr.miss td{background:var(--bad-soft)}
+.code{font-variant-numeric:tabular-nums;color:var(--muted)}
+.badge{display:inline-block;font-size:11.5px;padding:0 7px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:#b9dcc6;background:var(--ok-soft)}
+.badge.bad{color:var(--bad);border-color:#efc2bd;background:var(--bad-soft)}
+.badge.warn{color:var(--warn);border-color:#efd58e;background:var(--warn-soft)}
+.msg{padding:8px 12px;border-radius:6px;margin:8px 0}
+.msg.ok{background:var(--ok-soft);color:var(--ok)}
+.msg.bad{background:var(--bad-soft);color:var(--bad)}
+.msg.warn{background:var(--warn-soft);color:var(--warn)}
+.msg ul{margin:4px 0 0 18px;padding:0}
+mark.ph{background:var(--ph);color:var(--ph-ink);padding:0 2px;border-radius:3px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px}
+.check{display:flex;gap:8px;align-items:flex-start;padding:6px 10px;border-radius:6px;border:1px solid var(--line)}
+.check.ok{background:var(--ok-soft);border-color:#b9dcc6}
+.check.bad{background:var(--bad-soft);border-color:#efc2bd}
+.check b{min-width:18px}
+/* statements on screen */
+.stmt{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px 22px;margin:10px 0;max-width:880px}
+.stmt .hd{text-align:center;font-weight:700;line-height:1.5}
+.stmt .rule{border-top:1.5px solid var(--ink);margin:8px 0 2px}
+.stmt .unit{text-align:right;font-size:13px;color:var(--muted)}
+table.fs{border-collapse:collapse;width:100%}
+table.fs td,table.fs th{padding:2px 6px;vertical-align:bottom}
+table.fs th{font-weight:700;text-align:right;border-bottom:1px solid var(--ink)}
+table.fs td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:130px}
+table.fs td.nt{text-align:center;width:70px}
+table.fs tr.h td{font-weight:700}
+table.fs tr.t td.n{border-top:1px solid var(--ink)}
+table.fs tr.t td{font-weight:700}
+table.fs tr.g td.n{border-bottom:3px double var(--ink)}
+table.fs a.amt,table.fs a.nlink{color:inherit;text-decoration:none;border-bottom:1px dotted var(--muted);cursor:pointer}
+table.fs a.amt:hover,table.fs a.nlink:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.ind1{padding-left:22px!important}.ind2{padding-left:44px!important}.ind3{padding-left:66px!important}
+.fsfoot{margin-top:14px;font-size:13.5px}
+.fsfoot p{margin:4px 0}
+.sign{margin-top:18px;text-align:center}
+.balcheck{margin-top:10px}
+/* editable paragraphs */
+.ep{position:relative;padding:2px 64px 2px 0;border-radius:4px}
+.ep:hover{background:#fafbf9}
+.ep .eb{position:absolute;right:0;top:2px;display:none}
+.ep:hover .eb,.ep:focus-within .eb{display:inline-flex;gap:4px}
+.ep textarea{width:100%;min-height:80px;padding:6px 8px}
+.ep.edited::before{content:"แก้แล้ว";position:absolute;right:0;bottom:2px;font-size:10.5px;color:var(--muted)}
+/* notes */
+.note{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 18px;margin:10px 0;max-width:880px}
+.note h3{margin:0 0 6px;font-size:15px}
+.note .sub{font-weight:600;margin:10px 0 2px}
+.note p,.note .ep{margin:4px 0}
+.note .pfx{font-weight:600;margin-right:6px}
+.note table.nt{border-collapse:collapse;width:100%;margin:2px 0 6px}
+.note table.nt td,.note table.nt th{padding:2px 6px}
+.note table.nt th{text-align:right;border-bottom:1px solid var(--ink)}
+.note table.nt td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:130px}
+.note table.nt tr.bt td{font-weight:600;padding-top:6px}
+.note table.nt tr.tot td.n{border-top:1px solid var(--ink);border-bottom:3px double var(--ink);font-weight:600}
+.note table.nt tr.tot td{font-weight:600}
+.note .unit{text-align:right;font-size:13px;color:var(--muted)}
+.note.flash,.lsline.flash{outline:3px solid var(--accent);transition:outline .2s}
+.lsline{border:1px solid var(--line);border-radius:8px;background:#fff;margin:8px 0}
+.lsline>.lh{display:grid;grid-template-columns:minmax(220px,1fr) repeat(6,minmax(92px,auto)) 150px;gap:6px;align-items:center;padding:8px 12px;cursor:pointer}
+.lsline>.lh .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lsline .lb{padding:4px 12px 12px;border-top:1px solid var(--line)}
+.lshead{display:grid;grid-template-columns:minmax(220px,1fr) repeat(6,minmax(92px,auto)) 150px;gap:6px;padding:4px 12px;font-size:12.5px;color:var(--muted);font-weight:600}
+.lshead div:not(:first-child){text-align:right}
+dialog{border:1px solid var(--line2);border-radius:10px;padding:0;max-width:640px;width:92vw}
+dialog .dh{padding:12px 16px;font-weight:700;border-bottom:1px solid var(--line)}
+dialog .db{padding:12px 16px;max-height:60vh;overflow:auto}
+dialog .df{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+#print{display:none}
+@media (max-width:720px){
+  .lsline>.lh,.lshead{grid-template-columns:1fr 1fr}
+  .lshead{display:none}
+}
+/* ---------- print ---------- */
+@page{size:A4 portrait;margin:14mm 16mm 14mm 18mm}
+@media print{
+  body{background:#fff}
+  body.printing>*:not(#print){display:none!important}
+  body.printing #print{display:block}
+  #print{font-family:"TH Sarabun New","Sarabun","Leelawadee UI",Tahoma,sans-serif;font-size:14pt;line-height:1.25;color:#000}
+  #print table.pdoc{width:100%;border-collapse:collapse;break-after:page}
+  #print table.pdoc:last-child{break-after:auto}
+  #print .ph{text-align:center;font-weight:700;line-height:1.3}
+  #print .prule{border-top:1.2pt solid #000;margin:4pt 0 2pt}
+  #print .punit{text-align:right;font-size:12.5pt}
+  #print td,#print th{padding:0.6pt 4pt;vertical-align:bottom}
+  #print th.n{text-align:right;border-bottom:0.8pt solid #000}
+  #print td.n{text-align:right;white-space:nowrap;width:31mm}
+  #print td.nt,#print th.nt{text-align:center;width:16mm}
+  #print tr.h td{font-weight:700}
+  #print tr.t td{font-weight:700}
+  #print tr.t td.n{border-top:0.8pt solid #000}
+  #print tr.g td.n{border-bottom:2.4pt double #000}
+  #print .ind1{padding-left:7mm!important}#print .ind2{padding-left:14mm!important}#print .ind3{padding-left:21mm!important}
+  #print .pfoot p{margin:3pt 0}
+  #print .sign{text-align:center;margin-top:14pt}
+  #print .pn{break-inside:auto}
+  #print .pn h3{font-size:14pt;margin:8pt 0 2pt;break-after:avoid}
+  #print .pn .sub{font-weight:700;margin:6pt 0 1pt;break-after:avoid}
+  #print .pn p{margin:2pt 0;text-align:left;text-indent:12mm}
+  #print .pn p.np{text-indent:0}
+  #print .tblock{break-inside:avoid;margin:2pt 0 4pt}
+  #print .tblock table{width:100%;border-collapse:collapse}
+  #print .tblock tr.bt td{font-weight:700;padding-top:3pt}
+  #print .tblock tr.tot td{font-weight:700}
+  #print .tblock tr.tot td.n{border-top:0.8pt solid #000;border-bottom:2.4pt double #000}
+  #print tfoot .nfoot{padding-top:8pt;text-align:center;font-size:13pt}
+  #print mark.ph{background:none;color:#000}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Audit Project</h1>
+  <div class="co" id="coName">ยังไม่ได้เปิดงาน</div>
+  <button class="btn" id="btnNew" type="button">เริ่มงานใหม่</button>
+  <button class="btn" id="btnOpen" type="button">เปิดงาน (.json)</button>
+  <input type="file" id="fileJson" accept=".json,application/json" hidden>
+  <button class="btn pri" id="btnSave" type="button">บันทึกงาน (.json)</button>
+  <button class="btn" id="btnPrint" type="button">พิมพ์งบและหมายเหตุ</button>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<div class="chips" id="chips"></div>
+<main id="main"></main>
+<div id="print"></div>
+<dialog id="dlg"><div class="dh" id="dlgT"></div><div class="db" id="dlgB"></div><div class="df"><button class="btn" id="dlgCancel" type="button">ยกเลิก</button><button class="btn pri" id="dlgOk" type="button">ตกลง</button></div></dialog>
+<datalist id="dlAcct"></datalist>
+<script>
+'use strict';
+/* =====================================================================
+   Audit Project — โปรแกรมเดียวจบ ประมวลผลในเครื่องทั้งหมด
+   ไม่มีข้อมูลลูกค้าในไฟล์นี้ ข้อมูลเข้าทางปุ่มนำเข้าเท่านั้น
+   ===================================================================== */
+const APP = 'audit-project', SCHEMA = 1;
+const SHEETJS = { src: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+  sri: 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT' };
+
+/* ---------- รายการย่อ DBD 2566 (NPAEs) ---------- */
+const FX = 'กำไร (ขาดทุน) จากอัตราแลกเปลี่ยน - พักยอดเพื่อหักกลบ';
+const RE = 'กำไร (ขาดทุน) สะสม - ยังไม่ได้จัดสรร';
+const RESERVE = 'กำไร (ขาดทุน) สะสม - จัดสรรแล้ว - ทุนสำรองตามกฎหมาย';
+const PAIDCAP = 'ทุนที่ออกและชำระแล้ว', PREMIUM = 'ส่วนเกินมูลค่าหุ้น';
+const OTHER_INC = 'รายได้อื่น', ADMIN = 'ค่าใช้จ่ายในการบริหาร';
+const FIN = 'ต้นทุนทางการเงิน', TAX = 'ภาษีเงินได้';
+const SECS = { CA: 'สินทรัพย์หมุนเวียน', NCA: 'สินทรัพย์ไม่หมุนเวียน', CL: 'หนี้สินหมุนเวียน', NCL: 'หนี้สินไม่หมุนเวียน',
+  EQ: 'ส่วนของผู้ถือหุ้น', REV: 'รายได้', EXP: 'ค่าใช้จ่าย', FIN: 'ต้นทุนทางการเงิน', TAX: 'ภาษีเงินได้', POOL: 'พักยอดเพื่อหักกลบ' };
+const LINES = [
+  ['1.1', 'CA', 'เงินสดและรายการเทียบเท่าเงินสด'], ['1.2', 'CA', 'เงินลงทุนชั่วคราว'],
+  ['1.3', 'CA', 'ลูกหนี้การค้าและลูกหนี้หมุนเวียนอื่น'], ['1.5', 'CA', 'เงินให้กู้ยืมระยะสั้น'],
+  ['1.6', 'CA', 'สินค้าคงเหลือ'], ['1.9', 'CA', 'สินทรัพย์หมุนเวียนอื่น'],
+  ['2.1', 'NCA', 'เงินฝากธนาคารที่มีภาระค้ำประกัน'], ['2.5', 'NCA', 'เงินลงทุนระยะยาวอื่น'],
+  ['2.6', 'NCA', 'ลูกหนี้การค้าและลูกหนี้ไม่หมุนเวียนอื่น'], ['2.7', 'NCA', 'เงินให้กู้ยืมระยะยาว'],
+  ['2.9', 'NCA', 'อสังหาริมทรัพย์เพื่อการลงทุน'], ['2.10', 'NCA', 'ที่ดิน อาคารและอุปกรณ์'],
+  ['2.12', 'NCA', 'สินทรัพย์ไม่มีตัวตน'], ['2.15', 'NCA', 'สินทรัพย์ไม่หมุนเวียนอื่น'],
+  ['3.1', 'CL', 'เงินเบิกเกินบัญชีและเงินกู้ยืมระยะสั้นจากสถาบันการเงิน'], ['3.2', 'CL', 'เจ้าหนี้การค้าและเจ้าหนี้หมุนเวียนอื่น'],
+  ['3.4', 'CL', 'ส่วนของหนี้สินระยะยาวที่ถึงกำหนดชำระภายในหนึ่งปี'],
+  ['3.5', 'CL', 'ส่วนของหนี้สินตามสัญญาเช่าเงินทุนที่ถึงกำหนดชำระภายในหนึ่งปี'],
+  ['3.6', 'CL', 'เงินกู้ยืมระยะสั้น'], ['3.7', 'CL', 'ภาษีเงินได้นิติบุคคลค้างจ่าย'],
+  ['3.8', 'CL', 'ประมาณการหนี้สินหมุนเวียนสำหรับผลประโยชน์พนักงาน'], ['3.10', 'CL', 'หนี้สินหมุนเวียนอื่น'],
+  ['4.1', 'NCL', 'เงินกู้ยืมระยะยาว'], ['4.2', 'NCL', 'หนี้สินตามสัญญาเช่าเงินทุน'],
+  ['4.6', 'NCL', 'ประมาณการหนี้สินไม่หมุนเวียนสำหรับผลประโยชน์พนักงาน'], ['4.8', 'NCL', 'หนี้สินไม่หมุนเวียนอื่น'],
+  ['5.1.2', 'EQ', PAIDCAP], ['5.2', 'EQ', PREMIUM], ['5.4.1.1', 'EQ', RESERVE], ['5.4.2', 'EQ', RE],
+  ['ก.1', 'REV', 'รายได้จากการขายสินค้า'], ['ก.1', 'REV', 'รายได้จากการให้บริการ'], ['ก.2', 'REV', OTHER_INC],
+  ['ก.3', 'EXP', 'ต้นทุนขาย'], ['ก.3', 'EXP', 'ต้นทุนการให้บริการ'], ['ก.4', 'EXP', 'ค่าใช้จ่ายในการขาย'],
+  ['ก.5', 'EXP', ADMIN], ['ก.6', 'EXP', 'ค่าใช้จ่ายอื่น'], ['ก.9', 'FIN', FIN], ['ก.11', 'TAX', TAX],
+  ['หักกลบ', 'POOL', FX]
+].map(([ref, sec, name]) => ({ ref, sec, name, sign: ['CA', 'NCA', 'EXP', 'FIN', 'TAX'].includes(sec) ? 1 : -1 }));
+const LINE = Object.fromEntries(LINES.map(l => [l.name, l]));
+const SHORT = { [RESERVE]: 'จัดสรรแล้ว - ทุนสำรองตามกฎหมาย', [RE]: 'ยังไม่ได้จัดสรร' };
+
+/* ---------- ถ้อยคำหมายเหตุ (แบบจาก draft-notes-2568.docx ไม่มีข้อมูลเฉพาะบริษัท) ---------- */
+const T = {
+  gen1: '{company} ("บริษัท") เป็นนิติบุคคลที่จัดตั้งขึ้นในประเทศไทย จดทะเบียนเป็นบริษัทจำกัด เลขทะเบียนนิติบุคคล [รอข้อมูล: เลขทะเบียนนิติบุคคล] เมื่อวันที่ [รอข้อมูล: วันที่จดทะเบียนจัดตั้ง] สำนักงานใหญ่ตั้งอยู่เลขที่ {address}',
+  gen2: 'บริษัทประกอบธุรกิจหลัก {business}',
+  basis: [
+    'งบการเงินนี้จัดทำขึ้นตามมาตรฐานการรายงานทางการเงินสำหรับกิจการที่ไม่มีส่วนได้เสียสาธารณะ (ปรับปรุง [รอข้อมูล: ปีของฉบับปรับปรุงที่ใช้]) ที่ออกโดยสภาวิชาชีพบัญชี โดยแสดงรายการในงบการเงินตามข้อกำหนดในประกาศกรมพัฒนาธุรกิจการค้า ออกตามความในพระราชบัญญัติการบัญชี พ.ศ. 2543',
+    'งบการเงินของบริษัทได้จัดทำขึ้นตามประกาศของกรมพัฒนาธุรกิจการค้า เรื่อง "กำหนดรายการย่อที่ต้องมีในงบการเงิน พ.ศ. 2566"',
+    'งบการเงินนี้ได้จัดทำขึ้นโดยใช้เกณฑ์ราคาทุนเดิม เว้นแต่จะได้เปิดเผยเป็นอย่างอื่นในนโยบายการบัญชี',
+    'งบการเงินนี้แสดงหน่วยเงินตราเป็นบาท และจัดทำเป็นภาษาไทย'],
+  policyIntro: 'นโยบายการบัญชีที่สำคัญที่ใช้ในการจัดทำงบการเงินของบริษัท มีดังนี้'
+};
+const POLICIES = [
+  { id: 'rev', t: 'การรับรู้รายได้และค่าใช้จ่าย', when: () => true, p: h => [
+    h('รายได้จากการขายสินค้า') ? 'รายได้จากการขายสินค้ารับรู้เมื่อบริษัทได้โอนความเสี่ยงและผลตอบแทนที่มีนัยสำคัญของความเป็นเจ้าของสินค้าให้กับผู้ซื้อแล้ว และบริษัทไม่มีการควบคุมหรือบริหารสินค้าที่ขายไปแล้วนั้นอีกต่อไป รายได้จากการขายแสดงตามมูลค่าตามใบกำกับสินค้าโดยไม่รวมภาษีมูลค่าเพิ่ม สุทธิจากสินค้ารับคืนและส่วนลด' : '',
+    h('รายได้จากการให้บริการ') ? 'รายได้จากการให้บริการรับรู้เมื่อ [รอข้อมูล: เกณฑ์รับรู้รายได้จากการให้บริการ (เมื่อให้บริการเสร็จ/ตามขั้นความสำเร็จ)]' : '',
+    'ดอกเบี้ยรับรับรู้ตามเกณฑ์สัดส่วนของเวลา รายได้อื่นรับรู้ตามเกณฑ์คงค้าง ค่าใช้จ่ายรับรู้ตามเกณฑ์คงค้าง'].filter(Boolean).join(' ') },
+  { id: 'cash', t: 'เงินสดและรายการเทียบเท่าเงินสด', when: h => h('เงินสดและรายการเทียบเท่าเงินสด'), p: () =>
+    'เงินสดและรายการเทียบเท่าเงินสด หมายถึง เงินสดในมือ เงินฝากธนาคารประเภทจ่ายคืนเมื่อทวงถาม และเงินลงทุนระยะสั้นที่มีสภาพคล่องสูง ซึ่งมีวันครบกำหนดภายในสามเดือนหรือน้อยกว่านับจากวันที่ได้มา และไม่มีข้อจำกัดในการเบิกใช้' },
+  { id: 'ar', t: 'ลูกหนี้การค้าและลูกหนี้หมุนเวียนอื่น', when: h => h('ลูกหนี้การค้าและลูกหนี้หมุนเวียนอื่น') || h('ลูกหนี้การค้าและลูกหนี้ไม่หมุนเวียนอื่น'), p: () =>
+    'ลูกหนี้การค้าและลูกหนี้อื่นแสดงด้วยมูลค่าตามใบแจ้งหนี้หักค่าเผื่อหนี้สงสัยจะสูญ ซึ่งประมาณจากจำนวนที่อาจเรียกเก็บจากลูกหนี้ไม่ได้ บริษัทตั้งค่าเผื่อหนี้สงสัยจะสูญโดย [รอข้อมูล: เกณฑ์การตั้งค่าเผื่อหนี้สงสัยจะสูญ] หนี้สูญที่เกิดขึ้นตัดจำหน่ายออกจากบัญชีเมื่อทราบ' },
+  { id: 'loan', t: 'เงินให้กู้ยืม', when: h => h('เงินให้กู้ยืมระยะสั้น') || h('เงินให้กู้ยืมระยะยาว'), p: () =>
+    'เงินให้กู้ยืมแสดงด้วยจำนวนเงินต้นคงค้างหักค่าเผื่อหนี้สงสัยจะสูญ (ถ้ามี) และจัดประเภทเป็นหมุนเวียนเมื่อถึงกำหนดชำระหรือเรียกคืนได้ภายในหนึ่งปี' },
+  { id: 'inv', t: 'สินค้าคงเหลือ', when: h => h('สินค้าคงเหลือ'), p: () =>
+    'สินค้าคงเหลือแสดงด้วยราคาทุนหรือมูลค่าสุทธิที่จะได้รับแล้วแต่ราคาใดจะต่ำกว่า ราคาทุนของสินค้าประกอบด้วยราคาซื้อและค่าใช้จ่ายทางตรงที่เกี่ยวข้อง หักส่วนลดรับ ราคาทุนคำนวณโดยวิธี [รอข้อมูล: วิธีคำนวณราคาทุน (FIFO/ถัวเฉลี่ย)] มูลค่าสุทธิที่จะได้รับประมาณจากราคาที่คาดว่าจะขายได้ตามปกติหักค่าใช้จ่ายที่จำเป็นเพื่อให้ขายได้ บริษัทตั้งค่าเผื่อสินค้าล้าสมัยสำหรับสินค้าที่เสื่อมคุณภาพหรือเคลื่อนไหวช้า' },
+  { id: 'restricted', t: 'เงินฝากธนาคารที่มีภาระค้ำประกัน', when: h => h('เงินฝากธนาคารที่มีภาระค้ำประกัน'), p: () =>
+    'เงินฝากธนาคารที่นำไปเป็นหลักประกันและไม่สามารถเบิกถอนได้ตามปกติเกินกว่าสิบสองเดือนนับจากวันสิ้นรอบระยะเวลารายงาน แสดงเป็นสินทรัพย์ไม่หมุนเวียน' },
+  { id: 'ppe', t: 'ที่ดิน อาคารและอุปกรณ์ และค่าเสื่อมราคา', when: h => h('ที่ดิน อาคารและอุปกรณ์'), p: () =>
+    'ที่ดินแสดงด้วยราคาทุน อาคารและอุปกรณ์แสดงด้วยราคาทุนหักค่าเสื่อมราคาสะสมและค่าเผื่อการด้อยค่า (ถ้ามี) ค่าเสื่อมราคาคำนวณโดยวิธี [รอข้อมูล: วิธีคิดค่าเสื่อมราคา] ตามอายุการใช้งานโดยประมาณของสินทรัพย์ [รอข้อมูล: อายุการใช้งานโดยประมาณแยกตามประเภทสินทรัพย์] ไม่มีการคิดค่าเสื่อมราคาสำหรับที่ดินและงานระหว่างก่อสร้าง ผลกำไรหรือขาดทุนจากการจำหน่ายรับรู้ในงบกำไรขาดทุน รายจ่ายในการซ่อมแซมและบำรุงรักษารับรู้เป็นค่าใช้จ่ายเมื่อเกิดขึ้น' },
+  { id: 'intang', t: 'สินทรัพย์ไม่มีตัวตน', when: h => h('สินทรัพย์ไม่มีตัวตน'), p: () =>
+    'สินทรัพย์ไม่มีตัวตน ได้แก่ [รอข้อมูล: ประเภทสินทรัพย์ไม่มีตัวตน] แสดงด้วยราคาทุนหักค่าตัดจำหน่ายสะสม ค่าตัดจำหน่ายคำนวณโดยวิธี [รอข้อมูล: วิธีและอายุการตัดจำหน่าย] และรับรู้เป็นค่าใช้จ่ายในงบกำไรขาดทุน' },
+  { id: 'impair', t: 'การด้อยค่าของสินทรัพย์', when: () => true, p: () =>
+    'ณ วันสิ้นรอบระยะเวลารายงาน บริษัทพิจารณาว่ามีข้อบ่งชี้ว่าสินทรัพย์อาจด้อยค่าหรือไม่ หากมีข้อบ่งชี้และมูลค่าที่คาดว่าจะได้รับคืนต่ำกว่ามูลค่าตามบัญชี บริษัทรับรู้ผลขาดทุนจากการด้อยค่าในงบกำไรขาดทุน' },
+  { id: 'borrow', t: 'เงินกู้ยืมและเจ้าหนี้', when: () => true, p: () =>
+    'เงินเบิกเกินบัญชี เงินกู้ยืม เจ้าหนี้การค้าและเจ้าหนี้อื่นแสดงด้วยจำนวนเงินที่ต้องจ่ายชำระ ส่วนของเงินกู้ยืมระยะยาวที่ถึงกำหนดชำระภายในหนึ่งปีแสดงเป็นหนี้สินหมุนเวียน' },
+  { id: 'lease', t: 'สัญญาเช่าระยะยาว', when: h => h('หนี้สินตามสัญญาเช่าเงินทุน') || h('ส่วนของหนี้สินตามสัญญาเช่าเงินทุนที่ถึงกำหนดชำระภายในหนึ่งปี'), p: () =>
+    'สัญญาเช่าซื้อและสัญญาเช่าที่โอนความเสี่ยงและผลตอบแทนส่วนใหญ่ให้แก่ผู้เช่าถือเป็นสัญญาเช่าเงินทุน บริษัทบันทึกสินทรัพย์พร้อมหนี้สินตามสัญญา ดอกเบี้ยรอตัดจ่ายแสดงหักจากหนี้สิน และทยอยรับรู้เป็นต้นทุนทางการเงินตลอดอายุสัญญา สินทรัพย์ตามสัญญาคิดค่าเสื่อมราคาตามอายุการใช้งาน สัญญาเช่าอื่นถือเป็นสัญญาเช่าดำเนินงาน ค่าเช่ารับรู้เป็นค่าใช้จ่ายตามวิธีเส้นตรงตลอดอายุสัญญา' },
+  { id: 'emp', t: 'ผลประโยชน์พนักงาน', when: () => true, p: () =>
+    'ผลประโยชน์ระยะสั้นของพนักงาน ได้แก่ เงินเดือน ค่าจ้าง โบนัส และเงินสมทบกองทุนประกันสังคม รับรู้เป็นค่าใช้จ่ายเมื่อเกิดรายการ ภาระผูกพันผลประโยชน์พนักงานเมื่อเกษียณอายุตามกฎหมายคุ้มครองแรงงานรับรู้เป็นหนี้สินและค่าใช้จ่าย โดยวิธี [รอข้อมูล: วิธีประมาณการภาระผูกพันผลประโยชน์พนักงาน]' },
+  { id: 'prov', t: 'ประมาณการหนี้สิน', when: () => true, p: () =>
+    'บริษัทรับรู้ประมาณการหนี้สินเมื่อมีภาระผูกพันในปัจจุบันอันเป็นผลมาจากเหตุการณ์ในอดีต มีความเป็นไปได้ค่อนข้างแน่ที่จะต้องจ่ายชำระ และสามารถประมาณจำนวนได้อย่างน่าเชื่อถือ' },
+  { id: 'tax', t: 'ภาษีเงินได้', when: () => true, p: () =>
+    'ภาษีเงินได้คำนวณจากกำไรทางภาษีตามประมวลรัษฎากร และบันทึกเป็นค่าใช้จ่ายทั้งจำนวนในงวดบัญชี ส่วนที่ค้างจ่ายบันทึกเป็นหนี้สิน บริษัทไม่ได้เลือกใช้มาตรฐานการบัญชี ฉบับที่ 12 เรื่อง ภาษีเงินได้ [รอข้อมูล: ยืนยันว่าไม่เลือกใช้ TAS 12]' },
+  { id: 'fx', t: 'รายการที่เป็นเงินตราต่างประเทศ', when: (h, C) => C.hasFx, p: () =>
+    'รายการที่เป็นเงินตราต่างประเทศแปลงค่าเป็นเงินบาทโดยใช้อัตราแลกเปลี่ยน ณ วันที่เกิดรายการ สินทรัพย์และหนี้สินที่เป็นตัวเงินแปลงค่าด้วยอัตราแลกเปลี่ยน ณ วันสิ้นรอบระยะเวลารายงาน กำไรหรือขาดทุนจากอัตราแลกเปลี่ยนแสดงด้วยยอดสุทธิในงบกำไรขาดทุน' },
+  { id: 'est', t: 'การใช้ประมาณการทางบัญชี', when: () => true, p: () =>
+    'ในการจัดทำงบการเงิน ฝ่ายบริหารต้องใช้ดุลยพินิจและการประมาณการในเรื่องที่มีความไม่แน่นอน เช่น ค่าเผื่อหนี้สงสัยจะสูญ ค่าเผื่อสินค้าล้าสมัย อายุการใช้งานของสินทรัพย์ และภาระผูกพันผลประโยชน์พนักงาน ผลที่เกิดขึ้นจริงอาจแตกต่างจากที่ประมาณไว้' }
+];
+// หมายเหตุรายการในงบ (ตาราง = TB หลังปรับปรุง) และหมายเหตุข้อความ เรียงตามแบบหมายเหตุ
+const NOTE_TPL = [
+  { id: 'cash', lines: ['เงินสดและรายการเทียบเท่าเงินสด'] },
+  { id: 'stinv', lines: ['เงินลงทุนชั่วคราว'], post: ['ประเภทเงินลงทุนและวันครบกำหนด [รอข้อมูล: ประเภทเงินลงทุนและวันครบกำหนด]'] },
+  { id: 'ar', lines: ['ลูกหนี้การค้าและลูกหนี้หมุนเวียนอื่น'] },
+  { id: 'stloan', lines: ['เงินให้กู้ยืมระยะสั้น'], post: ['เงื่อนไขการกู้ยืม อัตราดอกเบี้ย และหลักประกัน [รอข้อมูล: สัญญาเงินให้กู้ยืม (ผู้กู้ อัตราดอกเบี้ย กำหนดชำระ หลักประกัน)]'] },
+  { id: 'inv', lines: ['สินค้าคงเหลือ'] },
+  { id: 'oca', lines: ['สินทรัพย์หมุนเวียนอื่น'] },
+  { id: 'restricted', lines: ['เงินฝากธนาคารที่มีภาระค้ำประกัน'], post: ['เงินฝากดังกล่าวใช้เป็นหลักประกัน [รอข้อมูล: ภาระค้ำประกันของเงินฝาก (ค้ำวงเงินใด กับธนาคารใด และระยะเวลาภาระค้ำประกัน)]'] },
+  { id: 'ltinv', lines: ['เงินลงทุนระยะยาวอื่น'], post: ['ประเภทเงินลงทุนและวันครบกำหนด [รอข้อมูล: ประเภทเงินลงทุนและวันครบกำหนด]'] },
+  { id: 'ncar', lines: ['ลูกหนี้การค้าและลูกหนี้ไม่หมุนเวียนอื่น'], post: ['รายการดังกล่าวจะได้รับคืนเมื่อ [รอข้อมูล: วันสิ้นสุดสัญญาหรือกำหนดรับคืน]'] },
+  { id: 'ltloanr', lines: ['เงินให้กู้ยืมระยะยาว'], post: ['เงื่อนไขการกู้ยืม อัตราดอกเบี้ย และหลักประกัน [รอข้อมูล: สัญญาเงินให้กู้ยืม (ผู้กู้ อัตราดอกเบี้ย กำหนดชำระ หลักประกัน)]'] },
+  { id: 'invprop', lines: ['อสังหาริมทรัพย์เพื่อการลงทุน'], post: ['[รอข้อมูล: รายการเคลื่อนไหวและวิธีวัดมูลค่าอสังหาริมทรัพย์เพื่อการลงทุน]'] },
+  { id: 'ppe', lines: ['ที่ดิน อาคารและอุปกรณ์'], pre: ['ยอดคงเหลือตามงบทดลองหลังปรับปรุง ณ วันที่ {fyEnd} และ {pyEnd} มีดังนี้'],
+    post: ['รายการเคลื่อนไหวระหว่างปี [รอข้อมูล: ตารางเคลื่อนไหวที่ดิน อาคารและอุปกรณ์ (ยอดยกมา เพิ่มขึ้น ลดลง ยอดคงเหลือ) ตามทะเบียนทรัพย์สินและสมุดบัญชีแยกประเภท]',
+      'ค่าเสื่อมราคาสำหรับปีสิ้นสุดวันที่ {fyEnd} และ {pyEnd} [รอข้อมูล: จำนวนค่าเสื่อมราคาสำหรับปี และรายการในงบกำไรขาดทุนที่แสดงรวมไว้]',
+      'ทรัพย์สินที่ใช้เป็นหลักประกันเงินกู้ยืม [รอข้อมูล: ทรัพย์สินที่ติดภาระค้ำประกันเงินกู้ยืม (ถ้ามี) และวงเงินที่ค้ำประกัน]'] },
+  { id: 'intang', lines: ['สินทรัพย์ไม่มีตัวตน'], post: ['รายการเคลื่อนไหวระหว่างปี [รอข้อมูล: ตารางเคลื่อนไหวสินทรัพย์ไม่มีตัวตน (ยอดยกมา เพิ่มขึ้น ลดลง ยอดคงเหลือ) และค่าตัดจำหน่ายสำหรับปี]'] },
+  { id: 'onca', lines: ['สินทรัพย์ไม่หมุนเวียนอื่น'] },
+  { id: 'od', lines: ['เงินเบิกเกินบัญชีและเงินกู้ยืมระยะสั้นจากสถาบันการเงิน'], post: ['วงเงิน อัตราดอกเบี้ย และหลักประกัน [รอข้อมูล: วงเงินเบิกเกินบัญชีและเงินกู้ยืมระยะสั้นจากสถาบันการเงิน อัตราดอกเบี้ย และหลักประกัน]'] },
+  { id: 'ap', lines: ['เจ้าหนี้การค้าและเจ้าหนี้หมุนเวียนอื่น'] },
+  { id: 'ltloan', lines: ['เงินกู้ยืมระยะยาว', 'ส่วนของหนี้สินระยะยาวที่ถึงกำหนดชำระภายในหนึ่งปี'], post: ['ส่วนที่ถึงกำหนดชำระภายในหนึ่งปี [รอข้อมูล: ตารางผ่อนชำระเพื่อยืนยันส่วนที่ถึงกำหนดชำระภายในหนึ่งปี] อัตราดอกเบี้ยและหลักประกัน [รอข้อมูล: อัตราดอกเบี้ย กำหนดชำระ และหลักประกันเงินกู้ยืมระยะยาว]'] },
+  { id: 'lease', lines: ['หนี้สินตามสัญญาเช่าเงินทุน', 'ส่วนของหนี้สินตามสัญญาเช่าเงินทุนที่ถึงกำหนดชำระภายในหนึ่งปี'], pre: ['บริษัทมีสัญญาเช่าซื้อ [รอข้อมูล: ประเภทสินทรัพย์ตามสัญญาเช่าซื้อ] ยอดคงเหลือตามงบทดลองหลังปรับปรุงมีดังนี้'],
+    post: ['จำนวนเงินขั้นต่ำที่ต้องจ่ายและมูลค่าปัจจุบันแยกตามระยะเวลา [รอข้อมูล: จำนวนเงินขั้นต่ำที่ต้องจ่ายภายในหนึ่งปีและเกินหนึ่งปีแต่ไม่เกินห้าปี ตามตารางผ่อนชำระ] อายุสัญญาและอัตราดอกเบี้ย [รอข้อมูล: อายุสัญญาเช่าซื้อ จำนวนงวด และอัตราดอกเบี้ย]'] },
+  { id: 'stborrow', lines: ['เงินกู้ยืมระยะสั้น'], post: ['ผู้ให้กู้ อัตราดอกเบี้ยและกำหนดชำระ [รอข้อมูล: ผู้ให้กู้ อัตราดอกเบี้ยและกำหนดชำระคืนเงินกู้ยืมระยะสั้น]'] },
+  { id: 'empben', lines: ['ประมาณการหนี้สินไม่หมุนเวียนสำหรับผลประโยชน์พนักงาน', 'ประมาณการหนี้สินหมุนเวียนสำหรับผลประโยชน์พนักงาน'],
+    post: ['การเคลื่อนไหวระหว่างปี [รอข้อมูล: ยอดยกมา ค่าใช้จ่ายที่รับรู้ในงบกำไรขาดทุน และผลประโยชน์ที่จ่ายระหว่างปี] ข้อสมมติที่ใช้ [รอข้อมูล: ข้อสมมติในการประมาณการ (อัตราคิดลด อัตราการขึ้นเงินเดือน อัตราการลาออก)]'] },
+  { id: 'ocl', lines: ['หนี้สินหมุนเวียนอื่น'] },
+  { id: 'oncl', lines: ['หนี้สินไม่หมุนเวียนอื่น'] },
+  { id: 'related', title: 'รายการกับบุคคลหรือกิจการที่เกี่ยวข้องกัน', text: ['ลักษณะความสัมพันธ์ [รอข้อมูล: ชื่อบุคคล/กิจการที่เกี่ยวข้องกัน และลักษณะความสัมพันธ์]',
+    'ยอดคงเหลือ ณ วันสิ้นปีและรายการระหว่างปี [รอข้อมูล: ยอดคงเหลือและรายการระหว่างปีกับบุคคลหรือกิจการที่เกี่ยวข้องกัน และนโยบายการกำหนดราคา]'] },
+  { id: 'oinc', lines: [OTHER_INC] },
+  { id: 'cogs', lines: ['ต้นทุนขาย'] },
+  { id: 'admin', lines: [ADMIN] },
+  { id: 'oexp', lines: ['ค่าใช้จ่ายอื่น'] },
+  { id: 'fin', lines: [FIN] },
+  { id: 'commit', title: 'ภาระผูกพันและหนี้สินที่อาจเกิดขึ้น', text: ['ภาระผูกพันตามสัญญาที่ยังไม่ได้รับมอบ [รอข้อมูล: ภาระผูกพันตามสัญญาก่อสร้าง/ซื้อสินทรัพย์ (ถ้ามี)] ภาระผูกพันตามสัญญาเช่าดำเนินงาน [รอข้อมูล: ค่าเช่าขั้นต่ำที่ต้องจ่ายในอนาคต] หนังสือค้ำประกันที่ธนาคารออกในนามบริษัท และคดีความ [รอข้อมูล: หนังสือค้ำประกันธนาคาร และคดีความที่อาจเกิดขึ้น]'] },
+  { id: 'subseq', title: 'เหตุการณ์ภายหลังรอบระยะเวลารายงาน', text: ['[รอข้อมูล: เหตุการณ์สำคัญที่เกิดขึ้นหลังวันที่ {fyEnd} จนถึงวันที่อนุมัติงบการเงิน (หรือยืนยันว่าไม่มี)]'] },
+  { id: 'approve', title: 'การอนุมัติงบการเงิน', text: ['งบการเงินนี้ได้รับอนุมัติให้ออกโดยกรรมการของบริษัท เมื่อวันที่ [รอข้อมูล: วันที่กรรมการอนุมัติให้ออกงบการเงิน]'] }
+];
+const FS_TEXT = {
+  'fs.approval': 'งบการเงินนี้ได้รับอนุมัติจากที่ประชุมสามัญผู้ถือหุ้นครั้งที่ [รอข้อมูล: ครั้งที่/ปี ตามรายงานการประชุม] เมื่อวันที่ [รอข้อมูล: วันที่ประชุมผู้ถือหุ้น]',
+  'fs.signer': '([รอข้อมูล: ชื่อกรรมการผู้มีอำนาจลงนามตามหนังสือรับรองบริษัท])',
+  'fs.regcap': 'หุ้นสามัญ [รอข้อมูล: จำนวนหุ้น ตามหนังสือรับรอง] หุ้น มูลค่าหุ้นละ [รอข้อมูล: ตามหนังสือรับรอง] บาท',
+  'fs.regcap.cy': '[รอข้อมูล]', 'fs.regcap.py': '[รอข้อมูล]',
+  'fs.paidcap': 'หุ้นสามัญ [รอข้อมูล: จำนวนหุ้น ตาม บอจ.5] หุ้น มูลค่าหุ้นละ [รอข้อมูล: ตาม บอจ.5] บาท'
+};
+
+/* ---------- utilities ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = x => Math.round((+x || 0) * 100) / 100;
+const nz = x => Math.abs(x) >= 0.005;
+const PH = /\[รอข้อมูล[^\]]*\]/g;
+const hl = s => esc(s).replace(PH, m => `<mark class="ph">${m}</mark>`);
+const uid = () => 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function fmt(x) { x = r2(x); if (!nz(x)) return '-'; const s = Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return x < 0 ? `(${s})` : s; }
+function pct(a, b) { if (!nz(b)) return nz(a) ? 'ใหม่' : '-'; const p = (a - b) / Math.abs(b) * 100; return (p >= 0 ? '+' : '') + p.toFixed(1) + '%'; }
+function num(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  let s = String(v).trim(); if (!s || s === '-') return 0;
+  let neg = false; if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+  s = s.replace(/[,\s฿]/g, ''); if (s.endsWith('-')) { neg = !neg; s = s.slice(0, -1); }
+  const n = parseFloat(s); return isFinite(n) ? (neg ? -n : n) : 0;
+}
+const cellStr = v => v === null || v === undefined ? '' : String(v).trim();
+const colName = i => { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+const MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+function thaiDate(iso, pho) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return ''; return `${+m[3]} ${MONTHS[+m[2] - 1]} ${pho ? 'พ.ศ. ' : ''}${+m[1] + 543}`; }
+function prevYearIso(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return ''; let d = m[3]; if (m[2] === '02' && d === '29') d = '28'; return `${+m[1] - 1}-${m[2]}-${d}`; }
+function fill(t, ctx) { return String(t).replace(/\{(\w+)\}/g, (a, k) => (k in ctx ? ctx[k] : a)); }
+
+/* ---------- state ---------- */
+function blank() {
+  return { app: APP, schema: SCHEMA, savedAt: '', company: { name: '', fyEnd: '', address: '', business: '' },
+    tbMeta: null, tb: [], map: {}, mapSrc: {}, mapMeta: null, adj: [], ls: {}, noteText: {}, noteOn: {}, fsText: {} };
+}
+let S = blank(), dirty = false, tab = 'company';
+const touch = () => { dirty = true; };
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+function years() {
+  const fe = S.company.fyEnd, m = /^(\d{4})/.exec(fe || '');
+  const tcy = S.tbMeta?.cyLabel || '', tpy = S.tbMeta?.pyLabel || '';
+  if (m) { const be = +m[1] + 543; return { cy: String(be), py: String(be - 1), mismatch: !!(tcy && /^\d{4}$/.test(tcy) && tcy !== String(be)) }; }
+  return { cy: tcy || 'ปีปัจจุบัน', py: tpy || 'ปีก่อน', mismatch: false };
+}
+function tctx() {
+  const c = S.company, Y = years();
+  return { company: c.name || '[รอข้อมูล: ชื่อบริษัท]', address: c.address || '[รอข้อมูล: ที่อยู่สำนักงานใหญ่]',
+    business: c.business || '[รอข้อมูล: ประเภทธุรกิจหลัก]',
+    fyEnd: c.fyEnd ? thaiDate(c.fyEnd, false) : '[รอข้อมูล: วันสิ้นรอบบัญชี]',
+    pyEnd: c.fyEnd ? thaiDate(prevYearIso(c.fyEnd), false) : '[รอข้อมูล: วันสิ้นรอบบัญชีปีก่อน]', cy: Y.cy, py: Y.py };
+}
+
+/* ---------- engine ---------- */
+function compute() {
+  const yrs = ['cy', 'py'], seen = {}, dup = new Set();
+  const acc = S.tb.map((a, i) => { if (seen[a.code]) dup.add(a.code); seen[a.code] = true;
+    return { i, code: a.code, name: a.name, line: S.map[a.code] || '', pre: { cy: r2(a.cy), py: r2(a.py) }, adj: { cy: 0, py: 0 }, post: {} }; });
+  const byCode = {}; acc.forEach(a => { if (!byCode[a.code]) byCode[a.code] = a; });
+  const raw = {}, errs = [];
+  const R = ln => raw[ln] || (raw[ln] = { pre: { cy: 0, py: 0 }, post: { cy: 0, py: 0 }, accts: [], direct: [] });
+  for (const j of S.adj) {
+    if (j.status !== 'posted') continue;
+    for (const l of j.lines) {
+      const amt = r2((+l.dr || 0) - (+l.cr || 0));
+      if (l.code) { const a = byCode[l.code]; if (!a) { errs.push(`${j.no}: ไม่พบบัญชี ${l.code} ใน TB`); continue; } a.adj[j.year] = r2(a.adj[j.year] + amt); }
+      else if (LINE[l.line]) R(l.line).direct.push({ j, l, y: j.year, amt });
+      else errs.push(`${j.no}: ไม่รู้จักรายการในงบ "${l.line}"`);
+    }
+  }
+  acc.forEach(a => { a.post = { cy: r2(a.pre.cy + a.adj.cy), py: r2(a.pre.py + a.adj.py) }; });
+  acc.forEach(a => { if (!a.line || !LINE[a.line]) return; const x = R(a.line); x.accts.push(a);
+    for (const y of yrs) { x.pre[y] = r2(x.pre[y] + a.pre[y]); x.post[y] = r2(x.post[y] + a.post[y]); } });
+  for (const x of Object.values(raw)) for (const d of x.direct) x.post[d.y] = r2(x.post[d.y] + d.amt);
+  const fxRaw = (st, y) => raw[FX] ? raw[FX][st][y] : 0;
+  const fxShare = (ln, st, y) => { const f = fxRaw(st, y); if (ln === OTHER_INC && f < 0) return r2(-f); if (ln === ADMIN && f > 0) return r2(f); return 0; };
+  const disp = (ln, st, y) => { const L = LINE[ln]; if (!L) return 0; const x = raw[ln]; return r2((x ? L.sign * x[st][y] : 0) + fxShare(ln, st, y)); };
+  const plOf = (st, y) => {
+    const s = sec => r2(LINES.filter(l => l.sec === sec).reduce((t, l) => t + disp(l.name, st, y), 0));
+    const rev = s('REV'), exp = s('EXP'), ebit = r2(rev - exp), fin = disp(FIN, st, y), ebt = r2(ebit - fin), tax = disp(TAX, st, y);
+    return { rev, exp, ebit, fin, ebt, tax, np: r2(ebt - tax) };
+  };
+  const pl = { pre: { cy: plOf('pre', 'cy'), py: plOf('pre', 'py') }, post: { cy: plOf('post', 'cy'), py: plOf('post', 'py') } };
+  const val = (ln, y, st = 'post') => ln === RE ? r2(disp(RE, st, y) + pl[st][y].np) : disp(ln, st, y);
+  const hasFx = !!(raw[FX] && raw[FX].accts.length && (nz(raw[FX].post.cy) || nz(raw[FX].post.py) || raw[FX].accts.some(a => nz(a.post.cy) || nz(a.post.py))));
+  return { acc, byCode, raw, val, disp, fxShare, pl, hasFx, dup: [...dup], errs,
+    unmapped: acc.filter(a => !a.line), badLine: acc.filter(a => a.line && !LINE[a.line]) };
+}
+// leadsheet / note rows of one statement line (display sign)
+function lineRows(C, ln) {
+  const L = LINE[ln], s = L.sign, x = C.raw[ln], rows = [];
+  if (x) {
+    x.accts.forEach(a => rows.push({ kind: 'acct', code: a.code, label: a.name, pre: s * a.pre.cy, adj: s * a.adj.cy, post: s * a.post.cy, py: s * a.post.py, adjPy: s * a.adj.py }));
+    const g = {};
+    x.direct.forEach(d => { const k = d.j.no + '|' + (d.l.memo || d.j.desc);
+      const o = g[k] || (g[k] = { kind: 'direct', code: d.j.no, label: d.l.memo || d.j.desc, pre: 0, adj: 0, post: 0, py: 0, adjPy: 0 });
+      if (d.y === 'cy') { o.adj = r2(o.adj + s * d.amt); o.post = r2(o.post + s * d.amt); } else { o.py = r2(o.py + s * d.amt); o.adjPy = r2(o.adjPy + s * d.amt); } });
+    rows.push(...Object.values(g));
+  }
+  if (ln === OTHER_INC || ln === ADMIN) {
+    const pre = C.fxShare(ln, 'pre', 'cy'), post = C.fxShare(ln, 'post', 'cy'), py = C.fxShare(ln, 'post', 'py');
+    if (nz(pre) || nz(post) || nz(py)) rows.push({ kind: 'fx', code: '', label: ln === OTHER_INC ? 'กำไรจากอัตราแลกเปลี่ยน - สุทธิ' : 'ขาดทุนจากอัตราแลกเปลี่ยน - สุทธิ', pre, adj: r2(post - pre), post, py, adjPy: 0 });
+  }
+  if (ln === RE) {
+    const pre = C.pl.pre.cy.np, post = C.pl.post.cy.np, py = C.pl.post.py.np;
+    rows.push({ kind: 'np', code: '', label: 'บวก กำไร (ขาดทุน) สุทธิสำหรับปี', pre, adj: r2(post - pre), post, py, adjPy: r2(py - C.pl.pre.py.np) });
+  }
+  const tot = { pre: 0, adj: 0, post: 0, py: 0 };
+  rows.forEach(r => { for (const k in tot) tot[k] = r2(tot[k] + r[k]); });
+  return { rows, tot };
+}
+
+/* ---------- statements ---------- */
+function bsRows(C) {
+  const rows = [], V = ln => ({ cy: C.val(ln, 'cy'), py: C.val(ln, 'py') }), add = (a, b) => ({ cy: r2(a.cy + b.cy), py: r2(a.py + b.py) });
+  const Z = { cy: 0, py: 0 };
+  const sec = code => { let t = Z; LINES.filter(l => l.sec === code).forEach(l => { const v = V(l.name); t = add(t, v);
+    if (nz(v.cy) || nz(v.py)) rows.push({ kind: 'line', label: l.name, line: l.name, ind: 1, v }); }); return t; };
+  rows.push({ kind: 'head', label: 'สินทรัพย์' }, { kind: 'head', label: 'สินทรัพย์หมุนเวียน' });
+  const ca = sec('CA'); rows.push({ kind: 'total', label: 'รวมสินทรัพย์หมุนเวียน', v: ca });
+  rows.push({ kind: 'head', label: 'สินทรัพย์ไม่หมุนเวียน' });
+  const nca = sec('NCA'); rows.push({ kind: 'total', label: 'รวมสินทรัพย์ไม่หมุนเวียน', v: nca });
+  const tA = add(ca, nca); rows.push({ kind: 'total', label: 'รวมสินทรัพย์', v: tA, grand: true });
+  rows.push({ kind: 'page' });
+  rows.push({ kind: 'head', label: 'หนี้สินและส่วนของผู้ถือหุ้น' }, { kind: 'head', label: 'หนี้สินหมุนเวียน' });
+  const cl = sec('CL'); rows.push({ kind: 'total', label: 'รวมหนี้สินหมุนเวียน', v: cl });
+  rows.push({ kind: 'head', label: 'หนี้สินไม่หมุนเวียน' });
+  const ncl = sec('NCL'); rows.push({ kind: 'total', label: 'รวมหนี้สินไม่หมุนเวียน', v: ncl });
+  const tL = add(cl, ncl); rows.push({ kind: 'total', label: 'รวมหนี้สิน', v: tL });
+  rows.push({ kind: 'head', label: 'ส่วนของผู้ถือหุ้น' });
+  rows.push({ kind: 'sub', label: 'ทุนเรือนหุ้น', ind: 1 }, { kind: 'sub', label: 'ทุนจดทะเบียน', ind: 2 });
+  rows.push({ kind: 'text', key: 'fs.regcap', ind: 3, vkeys: ['fs.regcap.cy', 'fs.regcap.py'] });
+  rows.push({ kind: 'sub', label: 'ทุนที่ออกและชำระแล้ว', ind: 2 });
+  let eq = V(PAIDCAP); rows.push({ kind: 'line', key: 'fs.paidcap', line: PAIDCAP, ind: 3, v: eq });
+  const pm = V(PREMIUM); eq = add(eq, pm); if (nz(pm.cy) || nz(pm.py)) rows.push({ kind: 'line', label: PREMIUM, line: PREMIUM, ind: 1, v: pm });
+  rows.push({ kind: 'sub', label: 'กำไร (ขาดทุน) สะสม', ind: 1 });
+  const rs = V(RESERVE); eq = add(eq, rs); if (nz(rs.cy) || nz(rs.py)) rows.push({ kind: 'line', label: SHORT[RESERVE], line: RESERVE, ind: 2, v: rs });
+  const re = V(RE); eq = add(eq, re); rows.push({ kind: 'line', label: SHORT[RE], line: RE, ind: 2, v: re });
+  rows.push({ kind: 'total', label: 'รวมส่วนของผู้ถือหุ้น', v: eq });
+  const tLE = add(tL, eq); rows.push({ kind: 'total', label: 'รวมหนี้สินและส่วนของผู้ถือหุ้น', v: tLE, grand: true });
+  return { rows, tA, tLE };
+}
+function plRows(C) {
+  const rows = [], V = ln => ({ cy: C.val(ln, 'cy'), py: C.val(ln, 'py') }), P = k => ({ cy: C.pl.post.cy[k], py: C.pl.post.py[k] });
+  const sec = code => LINES.filter(l => l.sec === code).forEach(l => { const v = V(l.name); if (nz(v.cy) || nz(v.py)) rows.push({ kind: 'line', label: l.name, line: l.name, ind: 1, v }); });
+  rows.push({ kind: 'head', label: 'รายได้' }); sec('REV'); rows.push({ kind: 'total', label: 'รวมรายได้', v: P('rev') });
+  rows.push({ kind: 'head', label: 'ค่าใช้จ่าย' }); sec('EXP'); rows.push({ kind: 'total', label: 'รวมค่าใช้จ่าย', v: P('exp') });
+  rows.push({ kind: 'total', label: 'กำไร (ขาดทุน) ก่อนต้นทุนทางการเงินและภาษีเงินได้', v: P('ebit'), plain: true });
+  rows.push({ kind: 'line', label: FIN, line: FIN, ind: 0, v: V(FIN) });
+  rows.push({ kind: 'total', label: 'กำไร (ขาดทุน) ก่อนภาษีเงินได้', v: P('ebt') });
+  rows.push({ kind: 'line', label: TAX, line: TAX, ind: 0, v: V(TAX) });
+  rows.push({ kind: 'total', label: 'กำไร (ขาดทุน) สุทธิ', v: P('np'), grand: true });
+  return { rows };
+}
+const fsTxt = k => (S.fsText[k] !== undefined ? S.fsText[k] : FS_TEXT[k]);
+
+/* ---------- notes ---------- */
+function buildNotes(C) {
+  const ctx = tctx(), notes = [], lineNo = {}, off = [];
+  const has = ln => nz(C.val(ln, 'cy')) || nz(C.val(ln, 'py'));
+  const P = (key, def, extra) => { const d = fill(def, ctx), e = S.noteText[key] !== undefined;
+    return Object.assign({ key, def: d, text: e ? S.noteText[key] : d, edited: e }, extra || {}); };
+  let n = 0;
+  notes.push({ id: 'general', no: ++n, title: 'ข้อมูลทั่วไป', blocks: [P('general.1', T.gen1), P('general.2', T.gen2)] });
+  const nb = ++n, bb = T.basis.map((t, i) => P('basis.' + (i + 1), t, { pfx: `${nb}.${i + 1}` }));
+  const rc = reclassText(C); if (rc) bb.push(P('basis.reclass', rc, { pfx: `${nb}.${bb.length + 1}` }));
+  notes.push({ id: 'basis', no: nb, title: 'เกณฑ์ในการจัดทำงบการเงิน', blocks: bb });
+  const np = ++n, pb = [P('policy.intro', T.policyIntro)]; let k = 0;
+  POLICIES.forEach(p => { if (!p.when(has, C)) return; k++; pb.push({ sub: `${np}.${k}  ${p.t}` }); pb.push(P('policy.' + p.id, p.p(has))); });
+  notes.push({ id: 'policy', no: np, title: 'สรุปนโยบายการบัญชีที่สำคัญ', blocks: pb });
+  for (const t of NOTE_TPL) {
+    if (t.lines) {
+      const live = t.lines.filter(has); if (!live.length) continue;
+      const on = S.noteOn[t.id] !== undefined ? S.noteOn[t.id] : true;
+      if (!on) { off.push({ id: t.id, title: t.lines[0] }); continue; }
+      const no = ++n; live.forEach(l => { lineNo[l] = no; });
+      const blocks = [];
+      (t.pre || []).forEach((p, i) => blocks.push(P(`${t.id}.pre${i + 1}`, p)));
+      const tb = live.map(ln => { const { rows } = lineRows(C, ln); const rr = rows.filter(r => nz(r.post) || nz(r.py));
+        const tot = { cy: r2(rr.reduce((s, r) => s + r.post, 0)), py: r2(rr.reduce((s, r) => s + r.py, 0)) }, st = { cy: C.val(ln, 'cy'), py: C.val(ln, 'py') };
+        return { line: ln, title: live.length > 1 ? ln : '', rows: rr, tot, st, ok: !nz(tot.cy - st.cy) && !nz(tot.py - st.py) }; });
+      blocks.push({ table: tb });
+      (t.post || []).forEach((p, i) => blocks.push(P(`${t.id}.post${i + 1}`, p)));
+      notes.push({ id: t.id, no, title: t.lines[0], lines: live, blocks });
+    } else {
+      const on = S.noteOn[t.id] !== undefined ? S.noteOn[t.id] : true;
+      if (!on) { off.push({ id: t.id, title: t.title }); continue; }
+      notes.push({ id: t.id, no: ++n, title: t.title, blocks: t.text.map((p, i) => P(`${t.id}.${i + 1}`, p)) });
+    }
+  }
+  const bad = []; notes.forEach(nt => nt.blocks.forEach(b => b.table && b.table.forEach(x => { if (!x.ok) bad.push(`หมายเหตุ ${nt.no} ${x.line}`); })));
+  return { notes, lineNo, off, bad };
+}
+function reclassText(C) {
+  const Y = years(), js = S.adj.filter(j => j.status === 'posted' && j.type === 'RJE' && j.year === 'py');
+  if (!js.length) return '';
+  const th = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ', 'ช', 'ซ'];
+  const items = js.map((j, i) => `(${th[i] || i + 1}) ${j.desc || j.no} จำนวน ${fmt(j.lines.reduce((s, l) => s + (+l.dr || 0), 0))} บาท`);
+  return `ในปี ${Y.cy} บริษัทจัดประเภทรายการในงบการเงินปี ${Y.py} ที่นำมาเปรียบเทียบ ได้แก่ ${items.join(' และ ')} เพื่อให้สอดคล้องกับการแสดงรายการในงบการเงินปีปัจจุบัน`;
+}
+function placeholders(N) {
+  const list = [];
+  N.notes.forEach(nt => nt.blocks.forEach(b => { if (b.text) (b.text.match(PH) || []).forEach(m => list.push({ where: `หมายเหตุ ${nt.no}`, text: m })); }));
+  ['fs.approval', 'fs.signer', 'fs.regcap', 'fs.regcap.cy', 'fs.regcap.py', 'fs.paidcap'].forEach(k => (fsTxt(k).match(PH) || []).forEach(m => list.push({ where: 'งบการเงิน', text: m })));
+  if (!S.company.name) list.push({ where: 'หัวงบ', text: '[รอข้อมูล: ชื่อบริษัท]' });
+  if (!S.company.fyEnd) list.push({ where: 'หัวงบ', text: '[รอข้อมูล: วันสิ้นรอบบัญชี]' });
+  return list;
+}
+
+/* ---------- checks ---------- */
+function checks(C) {
+  const Y = years(), sum = y => r2(S.tb.reduce((s, a) => s + (+a[y] || 0), 0));
+  const tcy = sum('cy'), tpy = sum('py'), hasPy = !!S.tbMeta?.py;
+  const unb = S.adj.filter(j => j.status === 'posted' && !jBalanced(j));
+  const B = bsRows(C);
+  const out = [
+    { id: 'tbcy', ok: S.tb.length > 0 && Math.abs(tcy) <= 1, t: `TB ${Y.cy} ยอดรวม = 0 (±1 บาท)`, d: S.tb.length ? `ยอดรวม ${fmt(tcy)}` : 'ยังไม่ได้นำเข้า TB' },
+    { id: 'tbpy', ok: S.tb.length > 0 && (!hasPy || Math.abs(tpy) <= 1), t: `TB ${Y.py} ยอดรวม = 0 (±1 บาท)`, d: !S.tb.length ? 'ยังไม่ได้นำเข้า TB' : hasPy ? `ยอดรวม ${fmt(tpy)}` : 'ไม่มีปีเปรียบเทียบ' },
+    { id: 'uniq', ok: S.tb.length > 0 && !C.dup.length, t: 'รหัสบัญชีไม่ซ้ำ', d: C.dup.length ? 'ซ้ำ: ' + C.dup.join(', ') : `${S.tb.length} บัญชี` },
+    { id: 'mapped', ok: S.tb.length > 0 && !C.unmapped.length && !C.badLine.length, t: 'ทุกบัญชีมีรายการในงบ', d: C.unmapped.length ? `ยังไม่มี ${C.unmapped.length} บัญชี` : C.badLine.length ? `รายการไม่ถูกต้อง ${C.badLine.length} บัญชี` : 'ครบ' },
+    { id: 'adj', ok: !unb.length && !C.errs.length, t: 'ADJ ที่บันทึกแล้วสมดุลและอ้างบัญชีได้', d: unb.length ? 'ไม่สมดุล: ' + unb.map(j => j.no).join(', ') : C.errs.length ? C.errs[0] : `${S.adj.filter(j => j.status === 'posted').length} รายการ` },
+    { id: 'bs', ok: S.tb.length > 0 && !C.unmapped.length && !C.badLine.length && !nz(B.tA.cy - B.tLE.cy) && !nz(B.tA.py - B.tLE.py), t: 'รวมสินทรัพย์ = รวมหนี้สินและส่วนของผู้ถือหุ้น (2 ปี)', d: `ผลต่าง ${Y.cy} ${fmt(B.tA.cy - B.tLE.cy)} · ${Y.py} ${fmt(B.tA.py - B.tLE.py)}` }
+  ];
+  return out;
+}
+function jTotals(j) { const dr = r2(j.lines.reduce((s, l) => s + (+l.dr || 0), 0)), cr = r2(j.lines.reduce((s, l) => s + (+l.cr || 0), 0)); return { dr, cr }; }
+function jBalanced(j) { const t = jTotals(j); return nz(t.dr) && !nz(t.dr - t.cr); }
+
+/* ---------- chrome ---------- */
+const TABS = [['company', 'ข้อมูลกิจการ'], ['tbimp', 'นำเข้า TB'], ['map', 'จับคู่รายการในงบ'], ['tb', 'TB'], ['adj', 'ADJ'], ['ls', 'Leadsheet'], ['bs', 'งบฐานะการเงิน'], ['pl', 'งบกำไรขาดทุน'], ['notes', 'หมายเหตุประกอบงบ']];
+function renderTabs() { $('#tabs').innerHTML = TABS.map(([k, t], i) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}"><span class="num">${i + 1}</span>${t}</button>`).join(''); }
+function renderChips(C) {
+  C = C || compute(); const ck = checks(C), N = buildNotes(C), ph = placeholders(N), drafts = S.adj.filter(j => j.status === 'draft').length;
+  const chip = (cls, t) => `<span class="chip ${cls}">${t}</span>`;
+  if (!S.tb.length) { $('#chips').innerHTML = chip('', 'ยังไม่ได้นำเข้า TB · เริ่มที่แท็บ 1 ข้อมูลกิจการ และ 2 นำเข้า TB หรือกด เปิดงาน (.json)'); }
+  else $('#chips').innerHTML = ck.map(c => chip(c.ok ? 'ok' : 'bad', (c.ok ? '✓ ' : '✗ ') + esc(c.t))).join('') +
+    chip(N.bad.length ? 'bad' : 'ok', N.bad.length ? `✗ ตารางหมายเหตุไม่ตรงงบ ${N.bad.length} ตาราง` : '✓ ตารางหมายเหตุตรงงบ') +
+    (drafts ? chip('warn', `ร่าง RJE รอรับ ${drafts} รายการ`) : '') + chip(ph.length ? 'warn' : 'ok', `[รอข้อมูล] ค้าง ${ph.length} จุด`);
+  $('#coName').textContent = S.company.name ? `${S.company.name}${S.company.fyEnd ? ' · สิ้นรอบ ' + thaiDate(S.company.fyEnd, true) : ''}` : (S.tb.length ? 'ยังไม่ได้กรอกชื่อบริษัท' : 'ยังไม่ได้เปิดงาน');
+}
+function render() {
+  renderTabs(); const C = compute(); renderChips(C);
+  $('#dlAcct').innerHTML = S.tb.map(a => `<option value="${esc(a.code + ' ' + a.name)}"></option>`).join('');
+  const f = VIEWS[tab]; $('#main').innerHTML = f ? f(C) : '';
+  if (tab === 'tbimp') afterTbImp(); if (tab === 'map') afterMapImp();
+}
+function go(t, after) { tab = t; render(); window.scrollTo(0, 0); if (after) after(); }
+function flash(el) { if (!el) return; el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); }
+
+/* ---------- dialog ---------- */
+function ask(title, html, ok = 'ตกลง', cancel = 'ยกเลิก') {
+  return new Promise(res => {
+    const d = $('#dlg'); $('#dlgT').textContent = title; $('#dlgB').innerHTML = html;
+    $('#dlgOk').textContent = ok; $('#dlgCancel').textContent = cancel; $('#dlgCancel').style.display = cancel ? '' : 'none';
+    const done = v => { d.close(); $('#dlgOk').onclick = $('#dlgCancel').onclick = null; d.onclose = null; res(v); };
+    $('#dlgOk').onclick = () => done(true); $('#dlgCancel').onclick = () => done(false);
+    d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal();
+  });
+}
+const tell = (title, html) => ask(title, html, 'ปิด', '');
+
+/* =====================================================================
+   VIEWS
+   ===================================================================== */
+const VIEWS = {};
+VIEWS.company = C => {
+  const c = S.company, Y = years();
+  return `<div class="card"><h2>ข้อมูลกิจการ</h2>
+  <p class="muted small">ใช้ในหัวงบ หัวหมายเหตุ และหมายเหตุข้อ 1 ช่องที่เว้นว่างจะแสดงเป็น [รอข้อมูล]</p>
+  <div class="grid">
+    <label class="f">ชื่อบริษัท<input id="coN" value="${esc(c.name)}" placeholder="บริษัท ... จำกัด"></label>
+    <label class="f">วันสิ้นรอบบัญชี (ปฏิทิน ค.ศ. แสดงเป็น พ.ศ.)<input id="coD" type="date" value="${esc(c.fyEnd)}"></label>
+    <label class="f">ประเภทธุรกิจ<input id="coB" value="${esc(c.business)}" placeholder="เช่น จำหน่ายสินค้า ..."></label>
+  </div>
+  <label class="f" style="margin-top:10px">ที่อยู่สำนักงานใหญ่<textarea id="coA" rows="2">${esc(c.address)}</textarea></label>
+  <p class="small" id="coPrev">${coPreview()}</p>
+  ${Y.mismatch ? `<div class="msg warn">ปีของวันสิ้นรอบบัญชี (${Y.cy}) ไม่ตรงกับชื่อชีต TB ปีปัจจุบัน (${esc(S.tbMeta.cyLabel)}) ตรวจสอบก่อนใช้งบ</div>` : ''}
+  </div>
+  <div class="card"><h2>สถานะงาน</h2>
+   <table class="t"><tbody>
+    <tr><td>TB</td><td>${S.tbMeta ? `${esc(S.tbMeta.files.join(', '))} · ปีปัจจุบัน: ชีต ${esc(S.tbMeta.cy.sheet)} (${S.tb.filter(a => nz(a.cy)).length} บัญชีมียอด)${S.tbMeta.py ? ` · ปีก่อน: ชีต ${esc(S.tbMeta.py.sheet)}` : ''}` : '<span class="muted">ยังไม่ได้นำเข้า</span>'}</td></tr>
+    <tr><td>Mapping</td><td>${S.mapMeta ? `${esc(S.mapMeta.file)} ชีต ${esc(S.mapMeta.sheet)} · จับคู่ ${S.mapMeta.applied} บัญชี · ร่าง RJE ${S.mapMeta.drafts} รายการ` : '<span class="muted">ยังไม่ได้นำเข้า</span>'}</td></tr>
+    <tr><td>ADJ</td><td>บันทึกแล้ว ${S.adj.filter(j => j.status === 'posted').length} · ร่างรอรับ ${S.adj.filter(j => j.status === 'draft').length}</td></tr>
+    <tr><td>Leadsheet</td><td>ตรวจแล้ว ${Object.values(S.ls).filter(x => x.status === 'ตรวจแล้ว').length} รายการ</td></tr>
+   </tbody></table>
+   <p class="muted small">ข้อมูลอยู่ในหน้านี้เท่านั้นจนกว่าจะกด "บันทึกงาน (.json)" ปิดหน้าโดยไม่บันทึก งานจะหาย</p>
+  </div>`;
+};
+function coPreview() { const c = S.company; return c.fyEnd ? `หัวงบ: ณ วันที่ ${thaiDate(c.fyEnd, true)} · สำหรับปีสิ้นสุดวันที่ ${thaiDate(c.fyEnd, true)} · ปีเปรียบเทียบ ${thaiDate(prevYearIso(c.fyEnd), true)}` : 'ยังไม่ได้ระบุวันสิ้นรอบบัญชี'; }
+
+/* ---------- TB import ---------- */
+let imp = null;   // { files:[], sources:[{name, aoa}], cfg:{cy, py} }
+let mimp = null;  // mapping import temp
+function loadXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = SHEETJS.src; s.integrity = SHEETJS.sri; s.crossOrigin = 'anonymous';
+    s.onload = () => window.XLSX ? res() : rej(new Error('no XLSX'));
+    s.onerror = () => rej(new Error('โหลดตัวอ่าน Excel (SheetJS) ไม่สำเร็จ ต้องต่ออินเทอร์เน็ตเพื่อเปิดไฟล์ .xlsx หรือบันทึก TB เป็น .csv แล้วนำเข้าแทน'));
+    document.head.appendChild(s);
+  });
+}
+function parseCSV(text) {
+  text = text.replace(/^﻿/, ''); const first = text.split(/\r?\n/)[0] || '';
+  const delim = [',', ';', '\t'].map(d => [d, first.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === delim) { row.push(cur); cur = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.map(r => r.map(v => { const t = v.trim(); return t !== '' && /^-?[\d,]*\.?\d+$/.test(t) ? num(t) : (t === '' ? null : t); }));
+}
+async function readSources(files) {
+  const out = [];
+  for (const f of files) {
+    const nm = f.name;
+    if (/\.csv$/i.test(nm) || /\.txt$/i.test(nm)) { out.push({ name: nm, file: nm, aoa: parseCSV(await f.text()) }); continue; }
+    await loadXLSX();
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    wb.SheetNames.forEach(sn => out.push({ name: files.length > 1 ? `${nm} › ${sn}` : sn, sheet: sn, file: nm, aoa: XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: true }) }));
+  }
+  return out;
+}
+const yearOf = name => { const m = /(25\d\d|20\d\d)/.exec(name); return m ? m[1] : ''; };
+function detectHeader(aoa, re) { for (let r = 0; r < Math.min(20, aoa.length); r++) if ((aoa[r] || []).some(c => re.test(cellStr(c)))) return r; return 0; }
+function guessCols(aoa, h) {
+  const hd = (aoa[h] || []).map(cellStr), f = (re, not) => hd.findIndex((x, i) => re.test(x) && !(not || []).includes(i));
+  const code = f(/รหัส|เลขที่บัญชี|account\s*(no|code)|^code$/i); const name = f(/ชื่อ|name|description|รายละเอียด/i, [code]);
+  const dr = f(/เดบิต|debit|^dr\.?$/i), cr = f(/เครดิต|credit|^cr\.?$/i);
+  const bal = f(/ยอด|balance|รวม|net|amount/i, [code, name, dr, cr]);
+  return { code: code < 0 ? 0 : code, name: name < 0 ? 1 : name, dr: dr < 0 ? 2 : dr, cr: cr < 0 ? 3 : cr, bal: bal < 0 ? 2 : bal, mode: dr >= 0 && cr >= 0 ? 'drcr' : 'bal' };
+}
+function cfgFor(src) { const h = detectHeader(src.aoa, /รหัส|เลขที่บัญชี|account|^code$/i); return Object.assign({ src: src.name, header: h }, guessCols(src.aoa, h)); }
+function parseTB(cfg) {
+  const src = imp.sources.find(s => s.name === cfg.src); if (!src) return null;
+  const rows = []; let dr = 0, cr = 0, skipped = 0;
+  for (let r = cfg.header + 1; r < src.aoa.length; r++) {
+    const row = src.aoa[r] || [], code = cellStr(row[cfg.code]), name = cellStr(row[cfg.name]);
+    if (!code) { if (row.some(v => v !== null && v !== '')) skipped++; continue; }
+    if (/^(รวม|ยอดรวม|total)/i.test(code)) { skipped++; continue; }
+    let amt, d = 0, c = 0;
+    if (cfg.mode === 'drcr') { d = num(row[cfg.dr]); c = num(row[cfg.cr]); amt = d - c; } else { amt = num(row[cfg.bal]); if (amt >= 0) d = amt; else c = -amt; }
+    dr += d; cr += c; rows.push({ code, name, amt: r2(amt), row: r + 1 });
+  }
+  return { rows, dr: r2(dr), cr: r2(cr), sum: r2(dr - cr), skipped };
+}
+VIEWS.tbimp = () => {
+  let h = `<div class="card"><h2>นำเข้างบทดลอง (TB)</h2>
+   <p class="muted small">รับไฟล์ .xlsx หรือ .csv (เลือกได้หลายไฟล์) ถ้ามีชีตที่ชื่อเป็นปี เช่น 2568 และ 2567 ระบบเลือกปีล่าสุดเป็นปีปัจจุบันและปีก่อนหน้าเป็นปีเปรียบเทียบให้ เปลี่ยนชีตและคอลัมน์ได้ ยอด = เดบิต − เครดิต การอ่านไฟล์ทำในเครื่องนี้ ไม่มีการส่งข้อมูลออก</p>
+   <div class="row"><input type="file" id="tbFile" accept=".xlsx,.xls,.xlsm,.csv,.txt" multiple> <span class="small muted" id="tbFileMsg">${imp ? esc(imp.files.join(', ')) : ''}</span></div></div>`;
+  if (imp) {
+    h += `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(420px,1fr))">${['cy', 'py'].map(y => yearPanel(y)).join('')}</div>
+    <div class="card"><div class="row"><button class="btn pri" id="tbDo" type="button">นำเข้า TB</button><span class="small muted">${S.tb.length ? 'จะแทนที่ TB เดิม การจับคู่รายการในงบและ ADJ ที่อ้างรหัสเดิมยังอยู่' : ''}</span></div><div id="tbErr"></div></div>`;
+  }
+  return h;
+};
+function yearPanel(y) {
+  const cfg = imp.cfg[y], Y = y === 'cy' ? 'ปีปัจจุบัน' : 'ปีเปรียบเทียบ';
+  const opts = (y === 'py' ? `<option value="">— ไม่มีปีเปรียบเทียบ —</option>` : '') + imp.sources.map(s => `<option ${cfg && cfg.src === s.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+  let h = `<div class="card" data-y="${y}"><h3>${Y}</h3><div class="grid"><label class="f">ชีต<select data-k="src">${opts}</select></label>`;
+  if (cfg) {
+    const src = imp.sources.find(s => s.name === cfg.src), hd = (src.aoa[cfg.header] || []), ncol = Math.max(...src.aoa.slice(0, 60).map(r => (r || []).length), hd.length, 1);
+    const colOpts = v => Array.from({ length: ncol }, (_, i) => `<option value="${i}" ${+v === i ? 'selected' : ''}>${colName(i)}${cellStr(hd[i]) ? ' – ' + esc(cellStr(hd[i])) : ''}</option>`).join('');
+    h += `<label class="f">ชื่อปี (หัวคอลัมน์)<input data-k="label" value="${esc(cfg.label || '')}"></label>
+      <label class="f">แถวหัวตาราง<input type="number" min="1" data-k="header" value="${cfg.header + 1}"></label>
+      <label class="f">รูปแบบยอด<select data-k="mode"><option value="drcr" ${cfg.mode === 'drcr' ? 'selected' : ''}>เดบิต / เครดิต</option><option value="bal" ${cfg.mode === 'bal' ? 'selected' : ''}>คอลัมน์ยอดเดียว (เดบิต +)</option></select></label>
+      <label class="f">รหัสบัญชี<select data-k="code">${colOpts(cfg.code)}</select></label>
+      <label class="f">ชื่อบัญชี<select data-k="name">${colOpts(cfg.name)}</select></label>
+      ${cfg.mode === 'drcr' ? `<label class="f">เดบิต<select data-k="dr">${colOpts(cfg.dr)}</select></label><label class="f">เครดิต<select data-k="cr">${colOpts(cfg.cr)}</select></label>`
+        : `<label class="f">ยอด<select data-k="bal">${colOpts(cfg.bal)}</select></label>`}</div>`;
+    const p = parseTB(cfg);
+    h += `<p class="small">พบ ${p.rows.length} บัญชี · เดบิต ${fmt(p.dr)} · เครดิต ${fmt(p.cr)} · <b class="${Math.abs(p.sum) <= 1 ? '' : 'bad'}">ผลต่าง ${fmt(p.sum)}</b>${p.skipped ? ` · ข้าม ${p.skipped} แถวที่ไม่มีรหัส` : ''}</p>
+      <div class="tblwrap" style="max-height:300px"><table class="t"><thead><tr><th>แถว</th><th>รหัส</th><th>ชื่อบัญชี</th><th class="n">ยอด</th></tr></thead><tbody>
+      ${p.rows.slice(0, 12).map(r => `<tr><td class="code">${r.row}</td><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td class="n">${fmt(r.amt)}</td></tr>`).join('')}
+      ${p.rows.length > 12 ? `<tr><td colspan="4" class="muted small">… อีก ${p.rows.length - 12} บัญชี</td></tr>` : ''}</tbody></table></div>`;
+  } else h += `</div>`;
+  return h + `</div>`;
+}
+function afterTbImp() { }
+async function onTbFiles(files) {
+  const msg = $('#tbFileMsg'); if (msg) msg.textContent = 'กำลังอ่านไฟล์…';
+  try {
+    const sources = await readSources([...files]);
+    imp = { files: [...files].map(f => f.name), sources, cfg: {} };
+    const yrs = sources.map(s => ({ s, y: yearOf(s.sheet || s.name) })).filter(x => x.y).sort((a, b) => b.y - a.y);
+    const pick = (src, label) => Object.assign(cfgFor(src), { label });
+    if (yrs.length) { imp.cfg.cy = pick(yrs[0].s, yrs[0].y); imp.cfg.py = yrs[1] ? pick(yrs[1].s, yrs[1].y) : null; }
+    else { imp.cfg.cy = pick(sources[0], ''); imp.cfg.py = null; }
+    render();
+  } catch (e) { if (msg) msg.textContent = ''; tell('อ่านไฟล์ไม่สำเร็จ', esc(e.message)); }
+}
+async function doTbImport() {
+  const pc = parseTB(imp.cfg.cy), pp = imp.cfg.py ? parseTB(imp.cfg.py) : null;
+  if (!pc || !pc.rows.length) { $('#tbErr').innerHTML = '<div class="msg bad">ไม่พบบัญชีในชีตปีปัจจุบัน ตรวจแถวหัวตารางและคอลัมน์รหัส</div>'; return; }
+  if (S.tb.length && !(await ask('แทนที่ TB เดิม?', `TB เดิม ${S.tb.length} บัญชีจะถูกแทนที่ด้วย ${pc.rows.length} บัญชีจากไฟล์ใหม่ การจับคู่รายการในงบ ADJ และสถานะยังอยู่ (อ้างตามรหัสบัญชี)`, 'แทนที่'))) return;
+  const tb = [], idx = {};
+  pc.rows.forEach(r => { const o = { code: r.code, name: r.name, cy: r.amt, py: 0 }; tb.push(o); (idx[r.code] = idx[r.code] || []).push(o); });
+  if (pp) pp.rows.forEach(r => { const cand = (idx[r.code] || []).find(o => !o._py); if (cand) { cand.py = r.amt; cand._py = true; if (!cand.name) cand.name = r.name; } else tb.push({ code: r.code, name: r.name, cy: 0, py: r.amt, _py: true }); });
+  tb.forEach(o => delete o._py);
+  const meta = c => c ? { sheet: c.src, header: c.header + 1, mode: c.mode, cols: c.mode === 'drcr' ? { code: colName(c.code), name: colName(c.name), dr: colName(c.dr), cr: colName(c.cr) } : { code: colName(c.code), name: colName(c.name), bal: colName(c.bal) } } : null;
+  S.tb = tb; S.tbMeta = { files: imp.files, cy: meta(imp.cfg.cy), py: meta(imp.cfg.py), cyLabel: imp.cfg.cy.label || '', pyLabel: imp.cfg.py ? (imp.cfg.py.label || '') : '', importedAt: new Date().toISOString() };
+  imp = null; touch(); go('tb');
+}
+
+/* ---------- Mapping ---------- */
+VIEWS.map = C => {
+  const Y = years();
+  let h = `<div class="card"><h2>นำเข้า Mapping</h2>
+   <p class="muted small">ไฟล์ที่มีคอลัมน์ "รหัสบัญชี" และ "รายการในงบ" (เช่น ชีต Mapping) ข้ามแถวที่ไม่มีรหัส แถวที่รหัสไม่มีใน TB (เช่น RC-01) จะรวมเป็นร่าง RJE แยกตามปี: ยอดบวก = เดบิต ยอดลบ = เครดิต ที่รายการในงบของแถวนั้น</p>
+   ${S.tb.length ? `<div class="row"><input type="file" id="mapFile" accept=".xlsx,.xls,.xlsm,.csv"><span class="small muted" id="mapFileMsg">${mimp ? esc(mimp.file) : ''}</span></div>` : '<div class="msg warn">นำเข้า TB ก่อน เพื่อให้แยกได้ว่าแถวไหนเป็นบัญชีและแถวไหนเป็นรายการจัดประเภทใหม่</div>'}
+   <div id="mapImp">${mimp ? mapImpPanel() : ''}</div>
+   ${S.mapMeta ? mapResult() : ''}</div>`;
+  if (!S.tb.length) return h;
+  const filt = mapFilter;
+  const rows = C.acc.filter(a => filt === 'all' || (filt === 'none' && (!a.line || !LINE[a.line])) || (filt === 'user' && S.mapSrc[a.code] === 'user'));
+  h += `<div class="card"><h2>จับคู่บัญชีกับรายการย่อ DBD 2566</h2>
+   <p class="muted small">บัญชีที่ยังไม่มีรายการในงบ ผู้ใช้ต้องเลือกเอง ระบบไม่เดาให้</p>
+   <div class="row" style="margin-bottom:8px"><select id="mapFilt"><option value="all" ${filt === 'all' ? 'selected' : ''}>ทุกบัญชี (${C.acc.length})</option><option value="none" ${filt === 'none' ? 'selected' : ''}>ยังไม่มีรายการในงบ (${C.unmapped.length + C.badLine.length})</option><option value="user" ${filt === 'user' ? 'selected' : ''}>เลือกเองในแอป</option></select></div>
+   <div class="tblwrap" style="max-height:70vh"><table class="t"><thead><tr><th>รหัส</th><th>ชื่อบัญชี</th><th class="n">${esc(Y.cy)}</th><th class="n">${esc(Y.py)}</th><th>รายการในงบ</th><th>ที่มา</th></tr></thead><tbody>
+   ${rows.map(a => `<tr class="${!a.line || !LINE[a.line] ? 'miss' : ''}"><td class="code">${esc(a.code)}</td><td>${esc(a.name)}</td><td class="n">${fmt(a.pre.cy)}</td><td class="n">${fmt(a.pre.py)}</td>
+     <td><select data-map="${esc(a.code)}">${lineOptions(a.line, true)}</select>${a.line && !LINE[a.line] ? `<div class="small" style="color:var(--bad)">ไม่ตรงรายการย่อ: ${esc(a.line)}</div>` : ''}</td>
+     <td>${S.mapSrc[a.code] === 'file' ? '<span class="badge">Mapping</span>' : S.mapSrc[a.code] === 'user' ? '<span class="badge ok">เลือกเอง</span>' : '<span class="badge bad">ยังไม่เลือก</span>'}</td></tr>`).join('')}
+   </tbody></table></div></div>`;
+  return h;
+};
+let mapFilter = 'all';
+function lineOptions(sel, blankOpt) {
+  let h = blankOpt ? `<option value="" ${!sel ? 'selected' : ''}>— เลือกรายการในงบ —</option>` : '';
+  for (const k of Object.keys(SECS)) {
+    h += `<optgroup label="${esc(SECS[k])}">` + LINES.filter(l => l.sec === k).map(l => `<option value="${esc(l.name)}" ${l.name === sel ? 'selected' : ''}>${esc(l.name)}</option>`).join('') + '</optgroup>';
+  }
+  return h;
+}
+function mapImpPanel() {
+  const m = mimp, src = m.sources.find(s => s.name === m.src), hd = src.aoa[m.header] || [], ncol = Math.max(...src.aoa.slice(0, 60).map(r => (r || []).length), 1);
+  const co = (v, none) => (none ? `<option value="-1" ${+v < 0 ? 'selected' : ''}>— ไม่ใช้ —</option>` : '') + Array.from({ length: ncol }, (_, i) => `<option value="${i}" ${+v === i ? 'selected' : ''}>${colName(i)}${cellStr(hd[i]) ? ' – ' + esc(cellStr(hd[i])) : ''}</option>`).join('');
+  const Y = years(), p = parseMap();
+  return `<div class="grid" style="margin-top:10px">
+    <label class="f">ชีต<select data-mk="src">${m.sources.map(s => `<option ${s.name === m.src ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+    <label class="f">แถวหัวตาราง<input type="number" min="1" data-mk="header" value="${m.header + 1}"></label>
+    <label class="f">รหัสบัญชี<select data-mk="code">${co(m.code)}</select></label>
+    <label class="f">รายการในงบ<select data-mk="line">${co(m.line)}</select></label>
+    <label class="f">ชื่อ / คำอธิบาย<select data-mk="name">${co(m.name, true)}</select></label>
+    <label class="f">ยอด ${esc(Y.cy)} (สำหรับร่าง RJE)<select data-mk="acy">${co(m.acy, true)}</select></label>
+    <label class="f">ยอด ${esc(Y.py)} (สำหรับร่าง RJE)<select data-mk="apy">${co(m.apy, true)}</select></label></div>
+   <p class="small">พบ ${p.rows.length} แถวที่มีรหัส · ตรงกับบัญชีใน TB ${p.inTb} แถว · มีรายการในงบที่ใช้ได้ ${p.valid} แถว · ไม่ใช่บัญชีใน TB ${p.rc.length} แถว (${Object.keys(p.rcGroups).length} รหัส → ร่าง RJE)
+   ${p.unknown.length ? `<br><span style="color:var(--bad)">รายการในงบไม่ตรงรายการย่อ ${p.unknown.length} แถว (ไม่นำเข้า ให้เลือกเองในตาราง): ${p.unknown.slice(0, 5).map(r => esc(r.code + ' → ' + r.line)).join(', ')}${p.unknown.length > 5 ? ' …' : ''}</span>` : ''}
+   ${(m.acy < 0 || m.apy < 0) && p.rc.length ? `<br><span style="color:var(--warn)">ยังไม่ได้เลือกคอลัมน์ยอด จึงสร้างร่าง RJE ไม่ได้</span>` : ''}</p>
+   <div class="tblwrap" style="max-height:240px"><table class="t"><thead><tr><th>แถว</th><th>รหัส</th><th>รายการในงบ</th><th class="n">${esc(Y.cy)}</th><th class="n">${esc(Y.py)}</th></tr></thead><tbody>
+   ${p.rows.slice(0, 10).map(r => `<tr><td class="code">${r.row}</td><td>${esc(r.code)}</td><td>${esc(r.line)}</td><td class="n">${r.acy === null ? '' : fmt(r.acy)}</td><td class="n">${r.apy === null ? '' : fmt(r.apy)}</td></tr>`).join('')}</tbody></table></div>
+   <div class="row" style="margin-top:8px"><button class="btn pri" id="mapDo" type="button">นำเข้า Mapping</button></div>`;
+}
+function parseMap() {
+  const m = mimp, src = m.sources.find(s => s.name === m.src), codes = new Set(S.tb.map(a => a.code)), rows = [];
+  for (let r = m.header + 1; r < src.aoa.length; r++) {
+    const row = src.aoa[r] || [], code = cellStr(row[m.code]); if (!code) continue;
+    rows.push({ row: r + 1, code, line: cellStr(row[m.line]), name: m.name >= 0 ? cellStr(row[m.name]) : '', acy: m.acy >= 0 ? num(row[m.acy]) : null, apy: m.apy >= 0 ? num(row[m.apy]) : null });
+  }
+  const inTbRows = rows.filter(r => codes.has(r.code)), rc = rows.filter(r => !codes.has(r.code));
+  const unknown = rows.filter(r => r.line && !LINE[r.line]), rcGroups = {};
+  rc.forEach(r => (rcGroups[r.code] = rcGroups[r.code] || []).push(r));
+  return { rows, inTb: inTbRows.length, valid: inTbRows.filter(r => LINE[r.line]).length, rc, rcGroups, unknown, inTbRows };
+}
+function mapResult() {
+  const m = S.mapMeta;
+  return `<div class="msg ok" style="margin-top:10px">นำเข้าแล้ว: ${esc(m.file)} ชีต ${esc(m.sheet)} · จับคู่ ${m.applied} บัญชี · ร่าง RJE ${m.drafts} รายการ (ไปที่แท็บ ADJ เพื่อกด รับ)
+   ${m.unknown && m.unknown.length ? `<br>รายการในงบไม่ตรงรายการย่อ ${m.unknown.length} แถว: ${m.unknown.slice(0, 6).map(esc).join(', ')}` : ''}
+   ${m.diffs && m.diffs.length ? `<br>ยอดใน Mapping ไม่เท่ากับ TB ${m.diffs.length} บัญชี: ${m.diffs.slice(0, 6).map(esc).join(', ')}` : '<br>ยอดใน Mapping ตรงกับ TB ทุกบัญชีที่มียอดในไฟล์'}</div>`;
+}
+function afterMapImp() { }
+// คำอธิบายร่าง RJE = ส่วนต้นที่ทุกแถวของรหัสเดียวกันใช้ร่วมกัน (ถ้าสั้นเกินไปใช้ชื่อแถวแรก)
+function commonDesc(names) {
+  const ns = names.filter(Boolean); if (!ns.length) return '';
+  let p = ns[0]; for (const n of ns.slice(1)) { let i = 0; while (i < p.length && i < n.length && p[i] === n[i]) i++; p = p.slice(0, i); }
+  if (ns.length > 1 && p.length < ns[0].length) { const cut = Math.max(p.lastIndexOf(' '), p.lastIndexOf('(')); if (cut > 0) p = p.slice(0, cut); }
+  p = p.replace(/[\s(\-–:]+$/, '').trim();
+  return p.length >= 8 ? p : ns[0];
+}
+async function onMapFile(file) {
+  const msg = $('#mapFileMsg'); if (msg) msg.textContent = 'กำลังอ่านไฟล์…';
+  try {
+    const sources = await readSources([file]);
+    const src = sources.find(s => /^mapping$/i.test(s.sheet || '')) || sources.find(s => detectHeaderStrict(s.aoa) >= 0) || sources[0];
+    mimp = { file: file.name, sources, src: src.name }; mapAutoCols(); render();
+  } catch (e) { if (msg) msg.textContent = ''; tell('อ่านไฟล์ไม่สำเร็จ', esc(e.message)); }
+}
+function detectHeaderStrict(aoa) { for (let r = 0; r < Math.min(20, aoa.length); r++) { const row = (aoa[r] || []).map(cellStr); if (row.some(x => /รหัส/.test(x)) && row.some(x => /รายการในงบ/.test(x))) return r; } return -1; }
+function mapAutoCols() {
+  const m = mimp, src = m.sources.find(s => s.name === m.src); let h = detectHeaderStrict(src.aoa); if (h < 0) h = detectHeader(src.aoa, /รหัส|account|code/i);
+  const hd = (src.aoa[h] || []).map(cellStr), Y = years(), f = re => hd.findIndex(x => re.test(x));
+  m.header = h; m.code = Math.max(0, f(/รหัส|account|code/i)); m.line = f(/รายการในงบ|line|fs\s*line/i); if (m.line < 0) m.line = 1;
+  m.name = f(/ชื่อ|name|คำอธิบาย/i);
+  const yc = Y.cy.replace(/\D/g, ''), yp = Y.py.replace(/\D/g, '');
+  m.acy = yc ? hd.findIndex(x => x.includes(yc)) : -1; m.apy = yp ? hd.findIndex(x => x.includes(yp)) : -1;
+}
+async function doMapImport() {
+  const p = parseMap(), m = mimp; let applied = 0;
+  const repl = p.inTbRows.filter(r => LINE[r.line] && S.map[r.code] && S.map[r.code] !== r.line).length;
+  if (repl && !(await ask('แทนที่การจับคู่เดิม?', `${repl} บัญชีมีรายการในงบอยู่แล้วและไฟล์นี้ระบุต่างออกไป จะใช้ค่าจากไฟล์แทน`, 'ใช้ค่าจากไฟล์'))) return;
+  p.inTbRows.forEach(r => { if (LINE[r.line]) { S.map[r.code] = r.line; S.mapSrc[r.code] = 'file'; applied++; } });
+  // ร่าง RJE จากแถวที่ไม่ใช่บัญชีใน TB
+  let drafts = 0; const skipped = [];
+  if (m.acy >= 0 || m.apy >= 0) {
+    for (const [code, rs] of Object.entries(p.rcGroups)) {
+      const good = rs.filter(r => LINE[r.line]); if (good.length !== rs.length) { skipped.push(code + ' (รายการในงบไม่ตรง)'); continue; }
+      for (const y of ['cy', 'py']) {
+        const key = y === 'cy' ? 'acy' : 'apy'; if (m[key] < 0) continue;
+        const ls = good.filter(r => nz(r[key])).map(r => ({ line: r.line, memo: r.name, dr: r[key] > 0 ? r2(r[key]) : 0, cr: r[key] < 0 ? r2(-r[key]) : 0 }));
+        if (!ls.length) continue;
+        if (S.adj.some(j => j.no === code && j.year === y && j.status === 'posted')) { skipped.push(`${code} ${y === 'cy' ? 'ปีปัจจุบัน' : 'ปีก่อน'} (รับไปแล้ว)`); continue; }
+        S.adj = S.adj.filter(j => !(j.no === code && j.year === y && j.status === 'draft'));
+        S.adj.push({ id: uid(), no: code, type: 'RJE', year: y, desc: commonDesc(good.map(r => r.name)) || code, status: 'draft', origin: 'mapping', lines: ls }); drafts++;
+      }
+    }
+  }
+  const diffs = [];
+  p.inTbRows.forEach(r => { const a = S.tb.find(x => x.code === r.code); if (!a) return;
+    if (r.acy !== null && nz(r.acy - a.cy)) diffs.push(`${r.code} ${years().cy}`); if (r.apy !== null && nz(r.apy - a.py)) diffs.push(`${r.code} ${years().py}`); });
+  S.mapMeta = { file: m.file, sheet: m.src, header: m.header + 1, applied, drafts, unknown: p.unknown.map(r => `${r.code} → ${r.line}`), skipped, diffs, importedAt: new Date().toISOString() };
+  mimp = null; touch(); render();
+}
+
+/* ---------- TB ---------- */
+let tbFilter = 'all', tbQ = '';
+VIEWS.tb = C => {
+  if (!S.tb.length) return `<div class="card empty">ยังไม่มี TB ไปที่แท็บ "นำเข้า TB"</div>`;
+  const Y = years(), ck = checks(C);
+  const q = tbQ.toLowerCase();
+  const rows = C.acc.filter(a => (tbFilter === 'all' || (tbFilter === 'none' && (!a.line || !LINE[a.line])) || (tbFilter === 'adj' && (nz(a.adj.cy) || nz(a.adj.py))))
+    && (!q || (a.code + ' ' + a.name).toLowerCase().includes(q)));
+  const T = k => r2(C.acc.reduce((s, a) => s + k(a), 0));
+  const direct = []; Object.entries(C.raw).forEach(([ln, x]) => x.direct.forEach(d => direct.push({ ln, ...d })));
+  const dT = y => r2(direct.filter(d => d.y === y).reduce((s, d) => s + d.amt, 0));
+  return `<div class="card"><h2>ผลเช็ก TB</h2><div class="checks">${ck.slice(0, 5).map(c => `<div class="check ${c.ok ? 'ok' : 'bad'}"><b>${c.ok ? '✓' : '✗'}</b><div>${esc(c.t)}<div class="small muted">${esc(c.d)}</div></div></div>`).join('')}</div></div>
+  <div class="card"><div class="row" style="margin-bottom:8px"><input type="search" id="tbQ" placeholder="ค้นรหัสหรือชื่อบัญชี" value="${esc(tbQ)}">
+   <select id="tbFilt"><option value="all" ${tbFilter === 'all' ? 'selected' : ''}>ทุกบัญชี</option><option value="none" ${tbFilter === 'none' ? 'selected' : ''}>ยังไม่มีรายการในงบ</option><option value="adj" ${tbFilter === 'adj' ? 'selected' : ''}>มี ADJ</option></select>
+   <span class="small muted">ยอด = เดบิต − เครดิต (เดบิตเป็นบวก)</span></div>
+  <div class="tblwrap" style="max-height:72vh"><table class="t"><thead><tr><th>รหัส</th><th>ชื่อบัญชี</th><th>รายการในงบ</th>
+   <th class="n">ก่อนปรับปรุง ${esc(Y.cy)}</th><th class="n">ADJ</th><th class="n">หลังปรับปรุง ${esc(Y.cy)}</th><th class="n">ปีก่อน ${esc(Y.py)}</th><th class="n">ADJ ปีก่อน</th><th class="n">ปีก่อนหลังปรับ</th></tr></thead><tbody>
+  ${rows.map(a => `<tr class="${!a.line || !LINE[a.line] ? 'miss' : ''}"><td class="code">${esc(a.code)}</td><td>${esc(a.name)}</td><td class="small">${a.line ? esc(a.line) : '<span style="color:var(--bad)">ยังไม่มี</span>'}</td>
+   <td class="n">${fmt(a.pre.cy)}</td><td class="n">${fmt(a.adj.cy)}</td><td class="n">${fmt(a.post.cy)}</td><td class="n">${fmt(a.pre.py)}</td><td class="n">${fmt(a.adj.py)}</td><td class="n">${fmt(a.post.py)}</td></tr>`).join('')}
+  ${direct.length ? `<tr><td colspan="9" class="small muted" style="background:#f7f8f6">ADJ ที่ลงรายการในงบโดยตรง (ไม่มีบัญชีรองรับ)</td></tr>` + direct.map(d => `<tr><td class="code">${esc(d.j.no)}</td><td>${esc(d.l.memo || d.j.desc)}</td><td class="small">${esc(d.ln)}</td><td class="n"></td><td class="n">${d.y === 'cy' ? fmt(d.amt) : ''}</td><td class="n">${d.y === 'cy' ? fmt(d.amt) : ''}</td><td class="n"></td><td class="n">${d.y === 'py' ? fmt(d.amt) : ''}</td><td class="n">${d.y === 'py' ? fmt(d.amt) : ''}</td></tr>`).join('') : ''}
+  <tr class="sum"><td colspan="3">รวมทั้งหมด</td><td class="n">${fmt(T(a => a.pre.cy))}</td><td class="n">${fmt(r2(T(a => a.adj.cy) + dT('cy')))}</td><td class="n">${fmt(r2(T(a => a.post.cy) + dT('cy')))}</td><td class="n">${fmt(T(a => a.pre.py))}</td><td class="n">${fmt(r2(T(a => a.adj.py) + dT('py')))}</td><td class="n">${fmt(r2(T(a => a.post.py) + dT('py')))}</td></tr>
+  </tbody></table></div></div>`;
+};
+
+/* ---------- ADJ ---------- */
+let ed = null;
+function nextNo(type) { let i = 1; while (S.adj.some(j => j.no === `${type}-${String(i).padStart(2, '0')}`)) i++; return `${type}-${String(i).padStart(2, '0')}`; }
+const blankLine = () => ({ mode: 'acct', code: '', line: '', memo: '', dr: '', cr: '' });
+function startEdit(j) {
+  ed = j ? JSON.parse(JSON.stringify(j)) : { id: uid(), no: nextNo('AJE'), type: 'AJE', year: 'cy', desc: '', status: 'posted', origin: 'user', lines: [blankLine(), blankLine()], _new: true };
+  ed.lines.forEach(l => { l.mode = l.code ? 'acct' : (l.line ? 'line' : 'acct'); l.dr = l.dr ? String(l.dr) : ''; l.cr = l.cr ? String(l.cr) : ''; l.memo = l.memo || ''; });
+  ed._exists = !!j;
+}
+function edErrors() {
+  const e = [], codes = new Set(S.tb.map(a => a.code)); if (!ed) return e;
+  if (!ed.no.trim()) e.push('ใส่เลขที่');
+  if (S.adj.some(j => j.id !== ed.id && j.no === ed.no.trim() && j.year === ed.year)) e.push('เลขที่นี้ใช้แล้วในปีเดียวกัน');
+  if (!ed.desc.trim()) e.push('ใส่คำอธิบาย');
+  const ls = ed.lines; if (ls.length < 2) e.push('ต้องมีอย่างน้อย 2 บรรทัด');
+  ls.forEach((l, i) => {
+    const d = num(l.dr), c = num(l.cr);
+    if (l.mode === 'acct') { if (!codes.has(l.code)) e.push(`บรรทัด ${i + 1}: เลือกบัญชีจาก TB`); }
+    else { if (ed.type !== 'RJE') e.push(`บรรทัด ${i + 1}: AJE ต้องลงบัญชีใน TB`); else if (!LINE[l.line]) e.push(`บรรทัด ${i + 1}: เลือกรายการในงบ`); }
+    if (d < 0 || c < 0) e.push(`บรรทัด ${i + 1}: จำนวนเงินติดลบ`);
+    if (nz(d) && nz(c)) e.push(`บรรทัด ${i + 1}: ใส่เดบิตหรือเครดิตอย่างใดอย่างหนึ่ง`);
+    if (!nz(d) && !nz(c)) e.push(`บรรทัด ${i + 1}: ยังไม่มีจำนวนเงิน`);
+  });
+  const t = edTotals(); if (!nz(t.dr)) e.push('ยอดรวมเป็นศูนย์'); else if (nz(t.dr - t.cr)) e.push(`เดบิตไม่เท่าเครดิต (ต่าง ${fmt(t.dr - t.cr)})`);
+  return e;
+}
+const edTotals = () => ({ dr: r2(ed.lines.reduce((s, l) => s + num(l.dr), 0)), cr: r2(ed.lines.reduce((s, l) => s + num(l.cr), 0)) });
+function edHTML() {
+  const Y = years(), errs = edErrors(), t = edTotals();
+  return `<div class="card" id="edCard"><h2>${ed._exists ? 'แก้ไขรายการ ' + esc(ed.no) : 'คีย์รายการปรับปรุงใหม่'}${ed.status === 'draft' ? ' <span class="badge warn">ร่าง</span>' : ''}</h2>
+   <div class="grid"><label class="f">เลขที่<input data-e="no" value="${esc(ed.no)}"></label>
+    <label class="f">ประเภท<select data-e="type"><option value="AJE" ${ed.type === 'AJE' ? 'selected' : ''}>AJE ปรับปรุงยอด</option><option value="RJE" ${ed.type === 'RJE' ? 'selected' : ''}>RJE จัดประเภทใหม่</option></select></label>
+    <label class="f">ปีที่ปรับ<select data-e="year"><option value="cy" ${ed.year === 'cy' ? 'selected' : ''}>ปีปัจจุบัน ${esc(Y.cy)}</option><option value="py" ${ed.year === 'py' ? 'selected' : ''}>ปีก่อน ${esc(Y.py)} (จัดประเภทยอดเปรียบเทียบ)</option></select></label></div>
+   <label class="f" style="margin-top:8px">คำอธิบาย<input data-e="desc" value="${esc(ed.desc)}"></label>
+   <div class="tblwrap" style="margin-top:10px"><table class="t"><thead><tr><th style="width:42%">บัญชี / รายการในงบ</th><th>คำอธิบายบรรทัด</th><th class="n">เดบิต</th><th class="n">เครดิต</th><th></th></tr></thead><tbody>
+   ${ed.lines.map((l, i) => { const a = S.tb.find(x => x.code === l.code);
+     return `<tr data-i="${i}"><td>${ed.type === 'RJE' ? `<select data-l="mode" style="margin-bottom:4px"><option value="acct" ${l.mode === 'acct' ? 'selected' : ''}>บัญชีใน TB</option><option value="line" ${l.mode === 'line' ? 'selected' : ''}>รายการในงบโดยตรง</option></select><br>` : ''}
+     ${l.mode === 'acct' ? `<input list="dlAcct" data-l="acct" value="${esc(a ? a.code + ' ' + a.name : l.code)}" placeholder="พิมพ์รหัสหรือชื่อบัญชี" style="width:100%"><div class="small muted">${a ? esc(S.map[a.code] || 'บัญชีนี้ยังไม่มีรายการในงบ') : ''}</div>`
+       : `<select data-l="line" style="width:100%">${lineOptions(l.line, true)}</select>`}</td>
+     <td><input data-l="memo" value="${esc(l.memo)}" style="width:100%"></td>
+     <td class="n"><input data-l="dr" value="${esc(l.dr)}" inputmode="decimal" style="width:120px;text-align:right"></td>
+     <td class="n"><input data-l="cr" value="${esc(l.cr)}" inputmode="decimal" style="width:120px;text-align:right"></td>
+     <td><button class="btn sm danger" type="button" data-act="rmline" ${ed.lines.length <= 2 ? 'disabled' : ''}>ลบ</button></td></tr>`; }).join('')}
+   <tr class="sum"><td colspan="2"><button class="btn sm" type="button" data-act="addline">+ เพิ่มบรรทัด</button></td><td class="n" id="edDr">${fmt(t.dr)}</td><td class="n" id="edCr">${fmt(t.cr)}</td><td></td></tr></tbody></table></div>
+   <div id="edErr">${errs.length ? `<div class="msg bad">บันทึกไม่ได้:<ul>${errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '<div class="msg ok">เดบิตเท่ากับเครดิต พร้อมบันทึก</div>'}</div>
+   <div class="row"><button class="btn pri" type="button" data-act="edsave" ${errs.length ? 'disabled' : ''}>บันทึก</button><button class="btn" type="button" data-act="edcancel">ยกเลิก</button></div></div>`;
+}
+function edRefresh() {
+  const errs = edErrors(), t = edTotals();
+  $('#edDr').textContent = fmt(t.dr); $('#edCr').textContent = fmt(t.cr);
+  $('#edErr').innerHTML = errs.length ? `<div class="msg bad">บันทึกไม่ได้:<ul>${errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '<div class="msg ok">เดบิตเท่ากับเครดิต พร้อมบันทึก</div>';
+  const b = document.querySelector('[data-act="edsave"]'); if (b) b.disabled = !!errs.length;
+}
+function edSave() {
+  if (edErrors().length) return;
+  const j = { id: ed.id, no: ed.no.trim(), type: ed.type, year: ed.year, desc: ed.desc.trim(), status: ed.status, origin: ed.origin,
+    lines: ed.lines.map(l => { const o = { memo: l.memo.trim(), dr: r2(num(l.dr)), cr: r2(num(l.cr)) }; if (l.mode === 'acct') o.code = l.code; else o.line = l.line; return o; }) };
+  const i = S.adj.findIndex(x => x.id === j.id); if (i >= 0) S.adj[i] = j; else S.adj.push(j);
+  ed = null; touch(); render();
+}
+VIEWS.adj = C => {
+  const Y = years();
+  if (!S.tb.length) return `<div class="card empty">นำเข้า TB ก่อนคีย์รายการปรับปรุง</div>`;
+  const drafts = S.adj.filter(j => j.status === 'draft');
+  return (ed ? edHTML() : `<div class="card"><div class="row"><button class="btn pri" type="button" data-act="new">+ คีย์ AJE / RJE</button>
+    ${drafts.length ? `<button class="btn" type="button" data-act="acceptall">รับร่าง RJE ทั้งหมด (${drafts.length})</button>` : ''}
+    <span class="small muted">ร่าง RJE จาก Mapping ยังไม่รวมในยอดจนกว่าจะกด รับ</span></div></div>`) +
+  `<div class="card"><h2>รายการปรับปรุง</h2>${S.adj.length ? `<div class="tblwrap"><table class="t"><thead><tr><th>เลขที่</th><th>ประเภท</th><th>ปี</th><th>คำอธิบาย / บรรทัด</th><th class="n">เดบิต</th><th class="n">เครดิต</th><th>สถานะ</th><th></th></tr></thead><tbody>
+   ${S.adj.map(j => { const t = jTotals(j), bal = jBalanced(j);
+     return `<tr><td><b>${esc(j.no)}</b></td><td>${j.type}</td><td>${j.year === 'cy' ? esc(Y.cy) : esc(Y.py)}</td><td>${esc(j.desc)}${j.origin === 'mapping' ? ' <span class="badge">จาก Mapping</span>' : ''}</td>
+     <td class="n">${fmt(t.dr)}</td><td class="n">${fmt(t.cr)}</td>
+     <td>${j.status === 'draft' ? '<span class="badge warn">ร่าง รอรับ</span>' : '<span class="badge ok">รวมในยอดแล้ว</span>'}${bal ? '' : ' <span class="badge bad">ไม่สมดุล</span>'}</td>
+     <td style="white-space:nowrap">${j.status === 'draft' ? `<button class="btn sm pri" type="button" data-act="accept" data-id="${j.id}" ${bal ? '' : 'disabled'}>รับ</button> ` : `<button class="btn sm" type="button" data-act="unpost" data-id="${j.id}" title="ถอนออกจากยอด กลับเป็นร่าง">ถอน</button> `}
+       <button class="btn sm" type="button" data-act="edit" data-id="${j.id}">แก้ไข</button> <button class="btn sm danger" type="button" data-act="del" data-id="${j.id}">ลบ</button></td></tr>` +
+     j.lines.map(l => { const a = l.code ? S.tb.find(x => x.code === l.code) : null;
+       return `<tr class="small"><td></td><td></td><td></td><td style="padding-left:24px">${l.code ? `<span class="code">${esc(l.code)}</span> ${esc(a ? a.name : '(ไม่พบใน TB)')}` : `<span class="badge">รายการในงบ</span> ${esc(l.line)}`}${l.memo ? ` <span class="muted">· ${esc(l.memo)}</span>` : ''}</td><td class="n">${l.dr ? fmt(l.dr) : ''}</td><td class="n">${l.cr ? fmt(l.cr) : ''}</td><td></td><td></td></tr>`; }).join(''); }).join('')}
+  </tbody></table></div>` : '<p class="muted">ยังไม่มีรายการ</p>'}</div>`;
+};
+
+/* ---------- Leadsheet ---------- */
+const lsOpen = new Set();
+function lsLines(C) {
+  const out = [];
+  LINES.forEach(l => { const x = C.raw[l.name]; const v = C.val(l.name, 'cy'), w = C.val(l.name, 'py');
+    if ((x && (x.accts.length || x.direct.length)) || nz(v) || nz(w) || l.name === RE && S.tb.length) out.push(l.name); });
+  return out;
+}
+VIEWS.ls = C => {
+  if (!S.tb.length) return `<div class="card empty">ยังไม่มี TB</div>`;
+  const Y = years(), N = buildNotes(C), lines = lsLines(C), done = lines.filter(l => (S.ls[l] || {}).status === 'ตรวจแล้ว').length;
+  return `<div class="card"><div class="row"><h2 style="margin:0">Leadsheet</h2><span class="badge ${done === lines.length ? 'ok' : ''}">ตรวจแล้ว ${done}/${lines.length}</span><span class="small muted">แสดงตามด้านของงบ (หนี้สิน ทุน รายได้ เป็นบวก) คลิกแถวเพื่อดูบัญชีย่อย</span>
+   <button class="btn sm" type="button" data-act="lsall">เปิดทั้งหมด</button><button class="btn sm" type="button" data-act="lsnone">ปิดทั้งหมด</button></div></div>
+   <div class="lshead"><div>รายการในงบ</div><div>ก่อนปรับ ${esc(Y.cy)}</div><div>ADJ</div><div>หลังปรับ ${esc(Y.cy)}</div><div>ปีก่อน ${esc(Y.py)}</div><div>ผลต่าง</div><div>% เปลี่ยนแปลง</div><div style="text-align:left">สถานะ</div></div>
+   ${lines.map(ln => lsBlock(C, ln, N)).join('')}`;
+};
+function lsBlock(C, ln, N) {
+  const { rows, tot } = lineRows(C, ln), st = S.ls[ln] || { status: 'ยังไม่ตรวจ', note: '' }, open = lsOpen.has(ln), L = LINE[ln];
+  const stmtV = ln === FX ? null : C.val(ln, 'cy'), okTie = stmtV === null || (!nz(tot.post - stmtV) && !nz(tot.py - C.val(ln, 'py')));
+  const no = N.lineNo[ln];
+  return `<div class="lsline" id="ls-${cssId(ln)}"><div class="lh" data-lstoggle="${esc(ln)}">
+   <div><b>${esc(ln)}</b> <span class="small muted">${esc(L.ref)}${no ? ' · หมายเหตุ ' + no : ''}</span>${ln === FX ? '<div class="small muted">ยอดสุทธิไปแสดงใน รายได้อื่น (ถ้าเป็นกำไร) หรือ ค่าใช้จ่ายในการบริหาร (ถ้าเป็นขาดทุน)</div>' : ''}${okTie ? '' : '<div class="small" style="color:var(--bad)">ยอดไม่ตรงงบ</div>'}</div>
+   <div class="n">${fmt(tot.pre)}</div><div class="n">${fmt(tot.adj)}</div><div class="n"><b>${fmt(tot.post)}</b></div><div class="n">${fmt(tot.py)}</div><div class="n">${fmt(tot.post - tot.py)}</div><div class="n">${pct(tot.post, tot.py)}</div>
+   <div onclick="event.stopPropagation()"><select data-ls="${esc(ln)}"><option ${st.status === 'ยังไม่ตรวจ' ? 'selected' : ''}>ยังไม่ตรวจ</option><option ${st.status === 'ตรวจแล้ว' ? 'selected' : ''}>ตรวจแล้ว</option></select></div></div>
+   ${open ? `<div class="lb"><div class="tblwrap"><table class="t"><thead><tr><th>รหัส</th><th>ชื่อบัญชี</th><th class="n">ก่อนปรับ</th><th class="n">ADJ</th><th class="n">หลังปรับ</th><th class="n">ปีก่อน</th><th class="n">ผลต่าง</th><th class="n">%</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td class="code">${esc(r.code)}</td><td>${esc(r.label)}${r.kind === 'direct' ? ' <span class="badge">ADJ ระดับรายการในงบ</span>' : r.kind === 'fx' ? ' <span class="badge">หักกลบ</span>' : r.kind === 'np' ? ' <span class="badge">จากงบกำไรขาดทุน</span>' : ''}</td><td class="n">${fmt(r.pre)}</td><td class="n">${fmt(r.adj)}</td><td class="n">${fmt(r.post)}</td><td class="n">${fmt(r.py)}</td><td class="n">${fmt(r.post - r.py)}</td><td class="n">${pct(r.post, r.py)}</td></tr>`).join('')}
+    <tr class="sum"><td></td><td>รวม${stmtV !== null ? ' (= งบ)' : ''}</td><td class="n">${fmt(tot.pre)}</td><td class="n">${fmt(tot.adj)}</td><td class="n">${fmt(tot.post)}</td><td class="n">${fmt(tot.py)}</td><td class="n">${fmt(tot.post - tot.py)}</td><td class="n">${pct(tot.post, tot.py)}</td></tr></tbody></table></div>
+    <label class="f" style="margin-top:8px">บันทึกผู้ตรวจ<textarea data-lsnote="${esc(ln)}" rows="2">${esc(st.note)}</textarea></label></div>` : ''}</div>`;
+}
+const cssId = s => Array.from(s).map(c => c.charCodeAt(0).toString(36)).join('');
+function openLs(ln) { lsOpen.add(ln); go('ls', () => flash(document.getElementById('ls-' + cssId(ln)))); }
+
+/* ---------- statements view ---------- */
+function stmtTable(rows, N, Y, interactive) {
+  let h = '';
+  for (const r of rows) {
+    if (r.kind === 'page') continue;
+    const ind = r.ind ? ` class="ind${r.ind}"` : '';
+    if (r.kind === 'head') h += `<tr class="h"><td colspan="4">${esc(r.label)}</td></tr>`;
+    else if (r.kind === 'sub') h += `<tr><td colspan="4"${ind}>${esc(r.label)}</td></tr>`;
+    else if (r.kind === 'text') h += `<tr><td${ind}>${interactive ? epHTML(r.key, fsTxt(r.key), 'fs') : hl(fsTxt(r.key))}</td><td></td>${r.vkeys.map(k => `<td class="n">${interactive ? epHTML(k, fsTxt(k), 'fs', true) : hl(fsTxt(k))}</td>`).join('')}</tr>`;
+    else if (r.kind === 'line') {
+      const no = N.lineNo[r.line], lab = r.key ? (interactive ? epHTML(r.key, fsTxt(r.key), 'fs') : hl(fsTxt(r.key))) : esc(r.label);
+      const amt = y => interactive ? `<a class="amt" data-open="${esc(r.line)}" title="เปิด Leadsheet">${fmt(r.v[y])}</a>` : fmt(r.v[y]);
+      h += `<tr><td${ind}>${lab}</td><td class="nt">${no ? (interactive ? `<a class="nlink" data-note="${no}">${no}</a>` : no) : ''}</td><td class="n">${amt('cy')}</td><td class="n">${amt('py')}</td></tr>`;
+    } else if (r.kind === 'total') h += `<tr class="${r.plain ? 'h' : 't'}${r.grand ? ' t g' : ''}"><td>${esc(r.label)}</td><td></td><td class="n">${fmt(r.v.cy)}</td><td class="n">${fmt(r.v.py)}</td></tr>`;
+  }
+  return h;
+}
+function fsHead(title, Y, kind) {
+  const c = S.company, d = c.fyEnd ? thaiDate(c.fyEnd, true) : '[รอข้อมูล: วันสิ้นรอบบัญชี]';
+  return [c.name || '[รอข้อมูล: ชื่อบริษัท]', title, kind === 'bs' ? `ณ วันที่ ${d}` : `สำหรับปีสิ้นสุดวันที่ ${d}`];
+}
+function fsFoot(withApproval, interactive) {
+  const t = k => interactive ? epHTML(k, fsTxt(k), 'fs') : hl(fsTxt(k));
+  return `<div class="fsfoot"><p>หมายเหตุประกอบงบการเงินเป็นส่วนหนึ่งของงบการเงินนี้</p>${withApproval ? `<div>${t('fs.approval')}</div>` : ''}
+   <p>ขอรับรองว่ารายการข้างต้นเป็นความจริงและถูกต้องทุกประการ</p><div class="sign">ลงชื่อ ........................................................ กรรมการ<div>${t('fs.signer')}</div></div></div>`;
+}
+function stmtView(kind, C) {
+  if (!S.tb.length) return `<div class="card empty">ยังไม่มี TB</div>`;
+  const Y = years(), N = buildNotes(C), B = kind === 'bs' ? bsRows(C) : plRows(C), hd = fsHead(kind === 'bs' ? 'งบฐานะการเงิน' : 'งบกำไรขาดทุน', Y, kind);
+  const parts = []; let cur = []; B.rows.forEach(r => { if (r.kind === 'page') { parts.push(cur); cur = []; } else cur.push(r); }); parts.push(cur);
+  const unm = C.unmapped.length + C.badLine.length;
+  let h = `<div class="card"><div class="row"><button class="btn" type="button" data-print="${kind}">พิมพ์${kind === 'bs' ? 'งบฐานะการเงิน' : 'งบกำไรขาดทุน'}</button><span class="small muted">ยอดทุกบรรทัดคำนวณจาก TB หลังปรับปรุง คลิกยอดเพื่อเปิด Leadsheet คลิกเลขหมายเหตุเพื่อไปที่หมายเหตุ</span></div>
+   ${unm ? `<div class="msg bad">ยังมี ${unm} บัญชีที่ไม่มีรายการในงบ ยอดของบัญชีเหล่านี้ยังไม่อยู่ในงบ</div>` : ''}</div>`;
+  parts.forEach((p, i) => {
+    h += `<div class="stmt"><div class="hd">${hd.map(x => `<div>${hl(x)}</div>`).join('')}</div><div class="rule"></div><div class="unit">หน่วย : บาท</div>
+     <table class="fs"><thead><tr><th style="text-align:left"></th><th style="text-align:center">หมายเหตุ</th><th>${esc(Y.cy)}</th><th>${esc(Y.py)}</th></tr></thead><tbody>${stmtTable(p, N, Y, true)}</tbody></table>${fsFoot(kind === 'bs' && i === 0, true)}</div>`;
+  });
+  if (kind === 'bs') {
+    const d = { cy: r2(B.tA.cy - B.tLE.cy), py: r2(B.tA.py - B.tLE.py) };
+    h += `<div class="card balcheck"><h3 style="margin-top:0">ผลเช็ก: รวมสินทรัพย์ = รวมหนี้สินและส่วนของผู้ถือหุ้น</h3><table class="t" style="max-width:640px"><thead><tr><th></th><th class="n">${esc(Y.cy)}</th><th class="n">${esc(Y.py)}</th></tr></thead><tbody>
+     <tr><td>รวมสินทรัพย์</td><td class="n">${fmt(B.tA.cy)}</td><td class="n">${fmt(B.tA.py)}</td></tr><tr><td>รวมหนี้สินและส่วนของผู้ถือหุ้น</td><td class="n">${fmt(B.tLE.cy)}</td><td class="n">${fmt(B.tLE.py)}</td></tr>
+     <tr class="sum"><td>ผลต่าง</td><td class="n">${fmt(d.cy)} ${nz(d.cy) ? '<span class="badge bad">ไม่สมดุล</span>' : '<span class="badge ok">สมดุล</span>'}</td><td class="n">${fmt(d.py)} ${nz(d.py) ? '<span class="badge bad">ไม่สมดุล</span>' : '<span class="badge ok">สมดุล</span>'}</td></tr></tbody></table>
+     <p class="small muted">กำไรสะสมยังไม่ได้จัดสรรปลายปี = ยอดยกมาใน TB + กำไร (ขาดทุน) สุทธิของปี (TB เป็นยอดก่อนปิดบัญชี)</p></div>`;
+  }
+  return h;
+}
+VIEWS.bs = C => stmtView('bs', C);
+VIEWS.pl = C => stmtView('pl', C);
+
+/* ---------- editable text ---------- */
+const DEFS = {};
+function epHTML(key, text, store, inline) {
+  const def = store === 'fs' ? FS_TEXT[key] : DEFS[key]; const edited = store === 'fs' ? S.fsText[key] !== undefined : S.noteText[key] !== undefined;
+  return `<div class="ep${edited ? ' edited' : ''}" data-ek="${esc(key)}" data-store="${store}"${inline ? ' style="display:inline-block;padding-right:56px"' : ''}><span class="et">${hl(text)}</span><span class="eb"><button class="btn sm" type="button" data-act="ep-edit">แก้</button>${edited ? '<button class="btn sm" type="button" data-act="ep-reset">คืนค่า</button>' : ''}</span></div>`;
+}
+function epEdit(el) {
+  const key = el.dataset.ek, store = el.dataset.store;
+  const cur = store === 'fs' ? fsTxt(key) : (S.noteText[key] !== undefined ? S.noteText[key] : DEFS[key]);
+  el.innerHTML = `<textarea>${esc(cur)}</textarea><div class="row" style="margin-top:4px"><button class="btn sm pri" type="button" data-act="ep-save">บันทึกข้อความ</button><button class="btn sm" type="button" data-act="ep-cancel">ยกเลิก</button></div>`;
+  const ta = el.querySelector('textarea'); ta.focus();
+}
+function epSave(el) {
+  const key = el.dataset.ek, store = el.dataset.store, v = el.querySelector('textarea').value;
+  if (store === 'fs') { if (v === FS_TEXT[key]) delete S.fsText[key]; else S.fsText[key] = v; }
+  else { if (v === DEFS[key]) delete S.noteText[key]; else S.noteText[key] = v; }
+  touch(); render();
+}
+
+/* ---------- notes view ---------- */
+function noteTableHTML(tb, Y, screen) {
+  return tb.map(x => `<div class="tblock"><div class="unit punit">หน่วย : บาท</div><table class="nt"><thead><tr><th style="text-align:left"></th><th class="n">${esc(Y.cy)}</th><th class="n">${esc(Y.py)}</th></tr></thead><tbody>
+   ${x.title ? `<tr class="bt"><td colspan="3">${esc(x.title)}</td></tr>` : ''}
+   ${x.rows.map(r => `<tr><td>${screen && r.code && r.kind === 'acct' ? `<span class="code small">${esc(r.code)}</span> ` : ''}${esc(r.label)}</td><td class="n">${fmt(r.post)}</td><td class="n">${fmt(r.py)}</td></tr>`).join('')}
+   <tr class="tot"><td>รวม</td><td class="n">${fmt(x.tot.cy)}</td><td class="n">${fmt(x.tot.py)}</td></tr></tbody></table>
+   ${screen ? (x.ok ? `<div class="small" style="color:var(--ok)">✓ ยอดรวมเท่ายอดในงบ (${esc(x.line)})</div>` : `<div class="msg bad">ยอดรวมไม่เท่ายอดในงบ: งบ ${fmt(x.st.cy)} / ${fmt(x.st.py)} ผลต่าง ${fmt(x.tot.cy - x.st.cy)} / ${fmt(x.tot.py - x.st.py)}</div>`) : ''}</div>`).join('');
+}
+VIEWS.notes = C => {
+  const Y = years(), N = buildNotes(C), ph = placeholders(N);
+  N.notes.forEach(nt => nt.blocks.forEach(b => { if (b.key) DEFS[b.key] = b.def; }));
+  const hd = fsHead('หมายเหตุประกอบงบการเงิน', Y, 'pl');
+  return `<div class="card"><div class="row"><button class="btn" type="button" data-print="notes">พิมพ์หมายเหตุประกอบงบ</button>
+    <span class="badge ${ph.length ? 'warn' : 'ok'}">[รอข้อมูล] ค้าง ${ph.length} จุด</span>
+    <span class="badge ${N.bad.length ? 'bad' : 'ok'}">${N.bad.length ? 'ตารางไม่ตรงงบ ' + N.bad.length : 'ทุกตารางตรงงบ'}</span>
+    <span class="small muted">เลขหมายเหตุเรียงอัตโนมัติตามรายการที่มียอด ตารางคำนวณจาก TB หลังปรับปรุง ข้อความแก้ได้ (ชี้ที่ย่อหน้าแล้วกด แก้)</span></div>
+    ${N.off.length ? `<p class="small">หมายเหตุที่ปิดไว้: ${N.off.map(o => `<button class="btn sm" type="button" data-noteon="${o.id}">เปิด ${esc(o.title)}</button>`).join(' ')}</p>` : ''}</div>
+   ${S.tb.length ? '' : '<div class="msg warn">ยังไม่มี TB หมายเหตุจะมีเฉพาะส่วนข้อความ</div>'}
+   <div class="note" style="text-align:center;font-weight:700">${hd.map(x => `<div>${hl(x)}</div>`).join('')}</div>
+   ${N.notes.map(nt => `<div class="note" id="note-${nt.no}"><div class="row" style="justify-content:space-between"><h3>${nt.no}.  ${esc(nt.title)}</h3>
+     ${['general', 'basis', 'policy'].includes(nt.id) ? '' : `<button class="btn sm" type="button" data-noteoff="${nt.id}" title="ไม่แสดงหมายเหตุข้อนี้">ซ่อนข้อนี้</button>`}</div>
+     ${nt.lines ? `<div class="small muted">รายการในงบ: ${nt.lines.map(l => `<a href="#" data-open="${esc(l)}">${esc(l)}</a>`).join(', ')}</div>` : ''}
+     ${nt.blocks.map(b => b.sub ? `<div class="sub">${esc(b.sub)}</div>` : b.table ? noteTableHTML(b.table, Y, true) : `<div class="row" style="align-items:flex-start;flex-wrap:nowrap">${b.pfx ? `<span class="pfx">${b.pfx}</span>` : ''}<div style="flex:1">${epHTML(b.key, b.text, 'note')}</div></div>`).join('')}</div>`).join('')}
+   ${ph.length ? `<div class="card"><h3 style="margin-top:0">จุด [รอข้อมูล] ที่ยังค้าง (${ph.length})</h3><ol class="small">${ph.map(p => `<li>${esc(p.where)}: ${hl(p.text)}</li>`).join('')}</ol></div>` : ''}`;
+};
+
+/* ---------- print ---------- */
+function printHTML(kinds) {
+  const C = compute(), Y = years(), N = buildNotes(C); let h = '';
+  const head = (lines, extra) => `<thead><tr><td colspan="4"><div class="ph">${lines.map(x => `<div>${hl(x)}</div>`).join('')}</div><div class="prule"></div><div class="punit">หน่วย : บาท</div></td></tr>${extra || ''}</thead>`;
+  const colh = `<tr><th></th><th class="nt">หมายเหตุ</th><th class="n">${esc(Y.cy)}</th><th class="n">${esc(Y.py)}</th></tr>`;
+  for (const kind of kinds) {
+    if (kind === 'bs' || kind === 'pl') {
+      const B = kind === 'bs' ? bsRows(C) : plRows(C), hd = fsHead(kind === 'bs' ? 'งบฐานะการเงิน' : 'งบกำไรขาดทุน', Y, kind);
+      const parts = []; let cur = []; B.rows.forEach(r => { if (r.kind === 'page') { parts.push(cur); cur = []; } else cur.push(r); }); parts.push(cur);
+      parts.forEach((p, i) => { h += `<table class="pdoc">${head(hd, colh)}<tbody>${stmtTable(p, N, Y, false)}<tr><td colspan="4" class="pfoot">${fsFoot(kind === 'bs' && i === 0, false)}</td></tr></tbody></table>`; });
+    } else if (kind === 'notes') {
+      const hd = fsHead('หมายเหตุประกอบงบการเงิน', Y, 'pl');
+      const body = N.notes.map(nt => `<div class="pn"><h3>${nt.no}.  ${esc(nt.title)}</h3>${nt.blocks.map(b => b.sub ? `<div class="sub">${esc(b.sub)}</div>` : b.table ? noteTableHTML(b.table, Y, false) : `<p class="${b.pfx ? 'np' : ''}">${b.pfx ? b.pfx + '  ' : ''}${hl(b.text)}</p>`).join('')}</div>`).join('');
+      h += `<table class="pdoc"><thead><tr><td><div class="ph">${hd.map(x => `<div>${hl(x)}</div>`).join('')}</div><div class="prule"></div></td></tr></thead>
+       <tfoot><tr><td><div class="nfoot">ขอรับรองว่ารายการข้างต้นเป็นความจริงและถูกต้องทุกประการ<br>ลงชื่อ........................................................กรรมการ<br>${hl(fsTxt('fs.signer'))}</div></td></tr></tfoot>
+       <tbody><tr><td>${body}</td></tr></tbody></table>`;
+    }
+  }
+  return h;
+}
+function doPrint(kinds) {
+  if (!S.tb.length && kinds.some(k => k !== 'notes')) { tell('ยังพิมพ์งบไม่ได้', 'นำเข้า TB ก่อน'); return; }
+  $('#print').innerHTML = printHTML(kinds); document.body.classList.add('printing');
+  const done = () => { document.body.classList.remove('printing'); $('#print').innerHTML = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done); window.print(); setTimeout(() => { if (!window.matchMedia('print').matches) done(); }, 1500);
+}
+
+/* ---------- save / open ---------- */
+function exportText() { const o = JSON.parse(JSON.stringify(S)); o.app = APP; o.schema = SCHEMA; o.savedAt = new Date().toISOString(); return JSON.stringify(o, null, 1); }
+function saveJSON() {
+  const txt = exportText(), d = new Date(), p = n => String(n).padStart(2, '0');
+  const nm = `audit-project-${(S.company.name || 'งาน').replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 60)}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+  const url = URL.createObjectURL(new Blob([txt], { type: 'application/json' })), a = document.createElement('a');
+  a.href = url; a.download = nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  dirty = false; return nm;
+}
+function validate(o) {
+  const e = [], isO = x => x && typeof x === 'object' && !Array.isArray(x), isS = x => typeof x === 'string', isN = x => typeof x === 'number' && isFinite(x);
+  if (!isO(o)) return ['ไฟล์ไม่ใช่ออบเจ็กต์ JSON'];
+  if (o.app !== APP) e.push(`ไม่ใช่ไฟล์งานของ Audit Project (app = ${JSON.stringify(o.app)})`);
+  if (o.schema !== SCHEMA) e.push(`รุ่นโครงสร้างไม่รองรับ (schema = ${JSON.stringify(o.schema)} ต้องเป็น ${SCHEMA})`);
+  if (!isO(o.company)) e.push('ไม่มีข้อมูลกิจการ (company)');
+  else { ['name', 'fyEnd', 'address', 'business'].forEach(k => { if (!isS(o.company[k])) e.push(`company.${k} ต้องเป็นข้อความ`); });
+    if (isS(o.company.fyEnd) && o.company.fyEnd && !/^\d{4}-\d{2}-\d{2}$/.test(o.company.fyEnd)) e.push('company.fyEnd ต้องเป็นรูปแบบ YYYY-MM-DD'); }
+  if (!Array.isArray(o.tb)) e.push('tb ต้องเป็นรายการ');
+  const codes = new Set();
+  (Array.isArray(o.tb) ? o.tb : []).forEach((a, i) => { if (!isO(a) || !isS(a.code) || !a.code || !isS(a.name) || !isN(a.cy) || !isN(a.py)) e.push(`tb[${i}] ต้องมี code, name (ข้อความ) และ cy, py (ตัวเลข)`); else codes.add(a.code); });
+  if (o.tbMeta !== null && !isO(o.tbMeta)) e.push('tbMeta ไม่ถูกต้อง');
+  if (o.mapMeta !== null && !isO(o.mapMeta)) e.push('mapMeta ไม่ถูกต้อง');
+  if (!isO(o.map)) e.push('map ต้องเป็นออบเจ็กต์'); else Object.entries(o.map).forEach(([k, v]) => { if (!LINE[v]) e.push(`map[${k}] ไม่ใช่รายการย่อที่รู้จัก: ${v}`); });
+  if (!isO(o.mapSrc)) e.push('mapSrc ต้องเป็นออบเจ็กต์'); else Object.entries(o.mapSrc).forEach(([k, v]) => { if (!['file', 'user'].includes(v)) e.push(`mapSrc[${k}] ไม่ถูกต้อง`); });
+  if (!Array.isArray(o.adj)) e.push('adj ต้องเป็นรายการ');
+  const ids = new Set(), keys = new Set();
+  (Array.isArray(o.adj) ? o.adj : []).forEach((j, i) => {
+    const w = `adj[${i}]`; if (!isO(j)) { e.push(`${w} ไม่ถูกต้อง`); return; }
+    if (!isS(j.id) || ids.has(j.id)) e.push(`${w}.id ว่างหรือซ้ำ`); ids.add(j.id);
+    if (!isS(j.no) || !j.no) e.push(`${w}.no ว่าง`);
+    if (!['AJE', 'RJE'].includes(j.type)) e.push(`${w}.type ต้องเป็น AJE หรือ RJE`);
+    if (!['cy', 'py'].includes(j.year)) e.push(`${w}.year ต้องเป็น cy หรือ py`);
+    if (!['draft', 'posted'].includes(j.status)) e.push(`${w}.status ต้องเป็น draft หรือ posted`);
+    if (!['user', 'mapping'].includes(j.origin)) e.push(`${w}.origin ไม่ถูกต้อง`);
+    if (!isS(j.desc)) e.push(`${w}.desc ต้องเป็นข้อความ`);
+    const k = j.no + '|' + j.year; if (keys.has(k)) e.push(`${w} เลขที่ ${j.no} ซ้ำในปีเดียวกัน`); keys.add(k);
+    if (!Array.isArray(j.lines) || j.lines.length < 2) { e.push(`${w}.lines ต้องมีอย่างน้อย 2 บรรทัด`); return; }
+    j.lines.forEach((l, m) => { const lw = `${w}.lines[${m}]`;
+      if (!isO(l) || !isN(l.dr) || !isN(l.cr) || l.dr < 0 || l.cr < 0) e.push(`${lw} dr/cr ต้องเป็นตัวเลขไม่ติดลบ`);
+      if (isO(l) && !!l.code === !!l.line) e.push(`${lw} ต้องมี code หรือ line อย่างใดอย่างหนึ่ง`);
+      if (isO(l) && l.code && !codes.has(l.code)) e.push(`${lw} รหัส ${l.code} ไม่มีใน tb`);
+      if (isO(l) && l.line && !LINE[l.line]) e.push(`${lw} รายการในงบไม่รู้จัก: ${l.line}`);
+      if (isO(l) && l.line && j.type === 'AJE') e.push(`${lw} AJE ต้องลงบัญชีใน tb`);
+      if (isO(l) && l.memo !== undefined && !isS(l.memo)) e.push(`${lw}.memo ต้องเป็นข้อความ`); });
+    if (Array.isArray(j.lines) && j.lines.every(l => isO(l) && isN(l.dr) && isN(l.cr)) && !jBalanced(j)) e.push(`${w} (${j.no}) เดบิตไม่เท่าเครดิต`);
+  });
+  if (!isO(o.ls)) e.push('ls ต้องเป็นออบเจ็กต์'); else Object.entries(o.ls).forEach(([k, v]) => { if (!LINE[k]) e.push(`ls: ไม่รู้จักรายการ ${k}`); if (!isO(v) || !['ยังไม่ตรวจ', 'ตรวจแล้ว'].includes(v.status) || !isS(v.note)) e.push(`ls[${k}] ต้องมี status (ยังไม่ตรวจ/ตรวจแล้ว) และ note`); });
+  ['noteText', 'fsText'].forEach(k => { if (!isO(o[k])) e.push(`${k} ต้องเป็นออบเจ็กต์`); else Object.entries(o[k]).forEach(([a, v]) => { if (!isS(v)) e.push(`${k}[${a}] ต้องเป็นข้อความ`); }); });
+  if (!isO(o.noteOn)) e.push('noteOn ต้องเป็นออบเจ็กต์'); else Object.entries(o.noteOn).forEach(([a, v]) => { if (typeof v !== 'boolean') e.push(`noteOn[${a}] ต้องเป็น true/false`); });
+  return e;
+}
+async function importText(txt, confirmFn) {
+  let o; try { o = JSON.parse(txt); } catch (err) { await tell('เปิดไฟล์ไม่ได้', 'ไฟล์ไม่ใช่ JSON ที่ถูกต้อง: ' + esc(err.message)); return { ok: false, errors: ['JSON parse'] }; }
+  const errs = validate(o);
+  if (errs.length) { await tell('ไฟล์โครงสร้างไม่ถูกต้อง งานที่เปิดอยู่ไม่ถูกแทนที่', `<ul>${errs.slice(0, 30).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${errs.length > 30 ? `<p>… อีก ${errs.length - 30} ข้อ</p>` : ''}`); return { ok: false, errors: errs }; }
+  const summary = `<p><b>${esc(o.company.name || '(ไม่มีชื่อบริษัท)')}</b><br>TB ${o.tb.length} บัญชี · ADJ ${o.adj.length} รายการ · บันทึกเมื่อ ${esc(o.savedAt || '-')}</p>`;
+  const hasWork = S.tb.length || S.company.name || S.adj.length;
+  const ok = confirmFn ? await confirmFn(summary) : (!hasWork || await ask('แทนที่งานที่เปิดอยู่?', summary + '<p>งานที่เปิดอยู่จะถูกแทนที่ด้วยไฟล์นี้</p>', 'เปิดไฟล์นี้'));
+  if (!ok) return { ok: false, cancelled: true };
+  S = Object.assign(blank(), o); ed = null; imp = null; mimp = null; lsOpen.clear(); dirty = false; tab = 'company'; render();
+  return { ok: true };
+}
+
+/* =====================================================================
+   events
+   ===================================================================== */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button, a, [data-lstoggle]'); if (!t) return;
+  if (t.dataset.tab) { go(t.dataset.tab); return; }
+  if (t.id === 'btnSave') { saveJSON(); renderChips(); return; }
+  if (t.id === 'btnOpen') { $('#fileJson').value = ''; $('#fileJson').click(); return; }
+  if (t.id === 'btnPrint') { doPrint(['bs', 'pl', 'notes']); return; }
+  if (t.id === 'btnNew') { if (await ask('เริ่มงานใหม่?', 'ล้างข้อมูลทั้งหมดในหน้านี้ (ไฟล์ที่บันทึกไว้ไม่ถูกลบ)', 'ล้างและเริ่มใหม่')) { S = blank(); ed = imp = mimp = null; dirty = false; go('company'); } return; }
+  if (t.dataset.print) { doPrint([t.dataset.print]); return; }
+  if (t.dataset.open) { e.preventDefault(); openLs(t.dataset.open); return; }
+  if (t.dataset.note) { go('notes', () => flash(document.getElementById('note-' + t.dataset.note))); return; }
+  if (t.dataset.lstoggle !== undefined && t.dataset.lstoggle) { const ln = t.dataset.lstoggle; lsOpen.has(ln) ? lsOpen.delete(ln) : lsOpen.add(ln); render(); return; }
+  if (t.dataset.noteoff) { S.noteOn[t.dataset.noteoff] = false; touch(); render(); return; }
+  if (t.dataset.noteon) { delete S.noteOn[t.dataset.noteon]; touch(); render(); return; }
+  const act = t.dataset.act; if (!act) { if (t.id === 'tbDo') doTbImport(); if (t.id === 'mapDo') doMapImport(); return; }
+  if (act === 'lsall') { lsLines(compute()).forEach(l => lsOpen.add(l)); render(); }
+  if (act === 'lsnone') { lsOpen.clear(); render(); }
+  if (act === 'new') { startEdit(null); render(); }
+  if (act === 'edit') { startEdit(S.adj.find(j => j.id === t.dataset.id)); render(); window.scrollTo(0, 0); }
+  if (act === 'del') { const j = S.adj.find(x => x.id === t.dataset.id); if (j && await ask('ลบรายการ?', `ลบ ${esc(j.no)} ${esc(j.desc)}`, 'ลบ')) { S.adj = S.adj.filter(x => x !== j); touch(); render(); } }
+  if (act === 'accept') { const j = S.adj.find(x => x.id === t.dataset.id); if (j && jBalanced(j)) { j.status = 'posted'; touch(); render(); } }
+  if (act === 'unpost') { const j = S.adj.find(x => x.id === t.dataset.id); if (j) { j.status = 'draft'; touch(); render(); } }
+  if (act === 'acceptall') { S.adj.forEach(j => { if (j.status === 'draft' && jBalanced(j)) j.status = 'posted'; }); touch(); render(); }
+  if (act === 'addline') { ed.lines.push(blankLine()); render(); }
+  if (act === 'rmline') { const i = +t.closest('tr').dataset.i; ed.lines.splice(i, 1); render(); }
+  if (act === 'edsave') edSave();
+  if (act === 'edcancel') { ed = null; render(); }
+  if (act === 'ep-edit') epEdit(t.closest('.ep'));
+  if (act === 'ep-cancel') render();
+  if (act === 'ep-save') epSave(t.closest('.ep'));
+  if (act === 'ep-reset') { const el = t.closest('.ep'); if (el.dataset.store === 'fs') delete S.fsText[el.dataset.ek]; else delete S.noteText[el.dataset.ek]; touch(); render(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'coN' || t.id === 'coB' || t.id === 'coA') { S.company[{ coN: 'name', coB: 'business', coA: 'address' }[t.id]] = t.value; touch(); renderChips(); return; }
+  if (t.id === 'tbQ') { tbQ = t.value; const pos = t.selectionStart; render(); const n = $('#tbQ'); n.focus(); n.setSelectionRange(pos, pos); return; }
+  if (t.dataset.e && ed) { ed[t.dataset.e] = t.value; if (t.dataset.e !== 'type' && t.dataset.e !== 'year') { edRefresh(); return; } }
+  if (t.dataset.l && ed && (t.dataset.l === 'memo' || t.dataset.l === 'dr' || t.dataset.l === 'cr')) { ed.lines[+t.closest('tr').dataset.i][t.dataset.l] = t.value; edRefresh(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'coD') { S.company.fyEnd = t.value; touch(); render(); return; }
+  if (t.id === 'fileJson' && t.files[0]) { t.files[0].text().then(x => importText(x)); return; }
+  if (t.id === 'tbFile' && t.files.length) { onTbFiles(t.files); return; }
+  if (t.id === 'mapFile' && t.files[0]) { onMapFile(t.files[0]); return; }
+  if (t.id === 'mapFilt') { mapFilter = t.value; render(); return; }
+  if (t.id === 'tbFilt') { tbFilter = t.value; render(); return; }
+  if (t.dataset.map !== undefined) { const c = t.dataset.map; if (t.value) { S.map[c] = t.value; S.mapSrc[c] = 'user'; } else { delete S.map[c]; delete S.mapSrc[c]; } touch(); render(); return; }
+  if (t.dataset.ls) { S.ls[t.dataset.ls] = Object.assign({ status: 'ยังไม่ตรวจ', note: '' }, S.ls[t.dataset.ls], { status: t.value }); touch(); renderChips(); return; }
+  if (t.dataset.lsnote) { S.ls[t.dataset.lsnote] = Object.assign({ status: 'ยังไม่ตรวจ', note: '' }, S.ls[t.dataset.lsnote], { note: t.value }); touch(); return; }
+  if (t.closest('[data-y]') && imp) { const y = t.closest('[data-y]').dataset.y, k = t.dataset.k;
+    if (k === 'src') { if (!t.value) imp.cfg.py = null; else { const src = imp.sources.find(s => s.name === t.value); imp.cfg[y] = Object.assign(cfgFor(src), { label: yearOf(src.sheet || src.name) }); } }
+    else if (k === 'label') imp.cfg[y].label = t.value.trim();
+    else if (k === 'header') { const src = imp.sources.find(s => s.name === imp.cfg[y].src); imp.cfg[y].header = Math.max(0, (+t.value || 1) - 1); Object.assign(imp.cfg[y], guessCols(src.aoa, imp.cfg[y].header)); }
+    else imp.cfg[y][k] = k === 'mode' ? t.value : +t.value;
+    render(); return; }
+  if (t.dataset.mk && mimp) { const k = t.dataset.mk; if (k === 'src') { mimp.src = t.value; mapAutoCols(); } else if (k === 'header') { mimp.header = Math.max(0, (+t.value || 1) - 1); } else mimp[k] = +t.value; render(); return; }
+  if (t.dataset.e && ed && (t.dataset.e === 'type' || t.dataset.e === 'year')) { ed[t.dataset.e] = t.value; if (t.dataset.e === 'type' && ed._new && /^(AJE|RJE)-\d+$/.test(ed.no)) ed.no = nextNo(t.value); render(); return; }
+  if (t.dataset.l && ed) { const l = ed.lines[+t.closest('tr').dataset.i];
+    if (t.dataset.l === 'mode') { l.mode = t.value; l.code = ''; l.line = ''; render(); return; }
+    if (t.dataset.l === 'acct') { const v = t.value.trim(), code = v.split(/\s+/)[0]; const a = S.tb.find(x => x.code === code) || S.tb.find(x => x.name === v); l.code = a ? a.code : v; render(); return; }
+    if (t.dataset.l === 'line') { l.line = t.value; edRefresh(); return; } }
+});
+window.AP = { get S() { return S; }, compute, bsRows, plRows, buildNotes, lineRows, checks, validate, exportText, importText, placeholders, printHTML, years, LINES };
+render();
+</script>
+</body>
+</html>
