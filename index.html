@@ -123,6 +123,22 @@ dialog .db{padding:12px 16px;max-height:60vh;overflow:auto}
 dialog .df{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
 .empty{padding:30px;text-align:center;color:var(--muted)}
 #print{display:none}
+/* planning */
+.pfig{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0}
+.pfig div{border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:#fafbf9}
+.pfig b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.pfig span{font-size:12.5px;color:var(--muted)}
+.pin{width:90px;text-align:right}
+table.t tr.sig td{background:#f2f7f4}
+table.t tr.lh td{background:#f7f8f6;font-weight:600}
+table.t td.c,table.t th.c{text-align:center}
+.lvH{color:var(--bad);font-weight:600}.lvM{color:var(--warn);font-weight:600}.lvL{color:var(--ok);font-weight:600}
+#planView textarea{width:100%;min-height:54px;padding:6px 8px}
+#planView input.wide{width:100%}
+#sampView input.wide{width:100%}
+#sampView input.aud{width:130px;text-align:right}
+#sampView table.t tr.key td{background:#f2f7f4}
+#sampView .sel{outline:2px solid var(--accent)}
 @media (max-width:720px){
   .lsline>.lh,.lshead{grid-template-columns:1fr 1fr}
   .lshead{display:none}
@@ -162,6 +178,18 @@ dialog .df{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8
   #print .tblock tr.tot td.n{border-top:0.8pt solid #000;border-bottom:2.4pt double #000}
   #print tfoot .nfoot{padding-top:8pt;text-align:center;font-size:13pt}
   #print mark.ph{background:none;color:#000}
+  #print .pp{font-size:11.5pt;line-height:1.3}
+  #print .pp h2{font-size:14pt;margin:6pt 0 3pt}
+  #print .pp h3{font-size:12.5pt;margin:8pt 0 2pt}
+  #print .pp table{width:100%;border-collapse:collapse;margin:2pt 0 4pt}
+  #print .pp td,#print .pp th{border:0.5pt solid #000;padding:1pt 4pt;vertical-align:top;text-align:left}
+  #print .pp td.n,#print .pp th.n{text-align:right;width:auto}
+  #print .pp td.c,#print .pp th.c{text-align:center}
+  #print .pp .badge{border:0;padding:0;font-size:inherit;color:#000}
+  #print .pp .pfig{display:flex;gap:6pt}
+  #print .pp .pfig div{flex:1;border:0.5pt solid #000;padding:2pt 5pt}
+  #print .pp .pfig b{display:block;font-size:13pt}
+  #print .pp .noprint{display:none}
 }
 </style>
 </head>
@@ -347,7 +375,7 @@ function fill(t, ctx) { return String(t).replace(/\{(\w+)\}/g, (a, k) => (k in c
 /* ---------- state ---------- */
 function blank() {
   return { app: APP, schema: SCHEMA, savedAt: '', company: { name: '', fyEnd: '', address: '', business: '' },
-    tbMeta: null, tb: [], map: {}, mapSrc: {}, mapMeta: null, adj: [], ls: {}, noteText: {}, noteOn: {}, fsText: {} };
+    tbMeta: null, tb: [], map: {}, mapSrc: {}, mapMeta: null, adj: [], ls: {}, noteText: {}, noteOn: {}, fsText: {}, plan: blankPlan(), gl: null, samp: [] };
 }
 let S = blank(), dirty = false, tab = 'company';
 const touch = () => { dirty = true; };
@@ -543,7 +571,7 @@ function jTotals(j) { const dr = r2(j.lines.reduce((s, l) => s + (+l.dr || 0), 0
 function jBalanced(j) { const t = jTotals(j); return nz(t.dr) && !nz(t.dr - t.cr); }
 
 /* ---------- chrome ---------- */
-const TABS = [['company', 'ข้อมูลกิจการ'], ['tbimp', 'นำเข้า TB'], ['map', 'จับคู่รายการในงบ'], ['tb', 'TB'], ['adj', 'ADJ'], ['ls', 'Leadsheet'], ['bs', 'งบฐานะการเงิน'], ['pl', 'งบกำไรขาดทุน'], ['notes', 'หมายเหตุประกอบงบ']];
+const TABS = [['company', 'ข้อมูลกิจการ'], ['tbimp', 'นำเข้า TB'], ['map', 'จับคู่รายการในงบ'], ['tb', 'TB'], ['adj', 'ADJ'], ['ls', 'Leadsheet'], ['bs', 'งบฐานะการเงิน'], ['pl', 'งบกำไรขาดทุน'], ['notes', 'หมายเหตุประกอบงบ'], ['plan', 'วางแผน'], ['samp', 'Sampling']];
 function renderTabs() { $('#tabs').innerHTML = TABS.map(([k, t], i) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}"><span class="num">${i + 1}</span>${t}</button>`).join(''); }
 function renderChips(C) {
   C = C || compute(); const ck = checks(C), N = buildNotes(C), ph = placeholders(N), drafts = S.adj.filter(j => j.status === 'draft').length;
@@ -1098,6 +1126,468 @@ function doPrint(kinds) {
   window.addEventListener('afterprint', done); window.print(); setTimeout(() => { if (!window.matchMedia('print').matches) done(); }, 1500);
 }
 
+/* =====================================================================
+   วางแผน: Materiality · Scoping · ROMM (ส่วนเพิ่ม ไม่เปลี่ยนการคำนวณงบเดิม)
+   ยอดทั้งหมดมาจาก TB หลังปรับปรุง (ADJ ที่บันทึกแล้ว) ปีปัจจุบัน ผ่าน compute()
+   ===================================================================== */
+const BM = [
+  { k: 'rev', t: 'รายได้', src: 'งบกำไรขาดทุน · รวมรายได้', f: C => C.pl.post.cy.rev },
+  { k: 'ebt', t: 'กำไรก่อนภาษี', src: 'งบกำไรขาดทุน · กำไร (ขาดทุน) ก่อนภาษีเงินได้', f: C => C.pl.post.cy.ebt },
+  { k: 'ta', t: 'สินทรัพย์รวม', src: 'งบฐานะการเงิน · รวมสินทรัพย์', f: C => bsRows(C).tA.cy },
+  { k: 'eq', t: 'ส่วนของผู้ถือหุ้น', src: 'งบฐานะการเงิน · รวมส่วนของผู้ถือหุ้น (รวมกำไรปีปัจจุบัน)', f: C => r2(LINES.filter(l => l.sec === 'EQ').reduce((s, l) => s + C.val(l.name, 'cy'), 0)) }
+];
+const ASSERT = [['ex', 'มีอยู่จริง'], ['co', 'ครบถ้วน'], ['ac', 'ถูกต้อง'], ['cu', 'ตัดยอด']];
+const LVL = { L: 'ต่ำ', M: 'กลาง', H: 'สูง' }, LRANK = { L: 1, M: 2, H: 3 };
+const METHODS = ['MUS 95%', 'MUS 90%', 'Random', 'Analytical'];
+const REC = { H: ['MUS 95%'], M: ['MUS 90%', 'Random'], L: ['Analytical'] };
+const REC_T = { H: 'MUS 95%', M: 'MUS 90% หรือ Random', L: 'Analytical' };
+const REV_PRESUME = ['รายได้จากการขายสินค้า', 'รายได้จากการให้บริการ'];
+const PCT_KEYS = { omPct: '% ของ OM', pmPct: '% ของ PM', cttPct: '% ของ CTT' };
+function blankPlan() { return { bm: '', omPct: null, pmPct: 75, cttPct: 5, bmReason: '', saved: null, sig: {}, romm: {} }; }
+function PL() {
+  if (!S.plan || typeof S.plan !== 'object' || Array.isArray(S.plan)) S.plan = blankPlan();
+  const d = blankPlan(); for (const k in d) if (S.plan[k] === undefined) S.plan[k] = d[k];
+  return S.plan;
+}
+const pctOk = x => typeof x === 'number' && isFinite(x) && x > 0 && x <= 100;
+const lv = x => x ? `<span class="lv${x}">${LVL[x]}</span>` : '<span class="muted">-</span>';
+function planCalc(C) {
+  C = C || compute(); const p = PL(), has = S.tb.length > 0;
+  const bms = BM.map(b => Object.assign({}, b, { v: has ? r2(b.f(C)) : 0 }));
+  const sel = bms.find(b => b.k === p.bm) || null, base = sel ? r2(Math.abs(sel.v)) : 0;
+  const om = sel && has && pctOk(p.omPct) ? r2(base * p.omPct / 100) : null;
+  const pm = om !== null && pctOk(p.pmPct) ? r2(om * p.pmPct / 100) : null;
+  const ctt = om !== null && pctOk(p.cttPct) ? r2(om * p.cttPct / 100) : null;
+  // Scoping: ทุกรายการในงบที่มียอด (ไม่รวมบัญชีพักหักกลบ FX เพราะยอดไปอยู่ในรายได้อื่น/ค่าใช้จ่ายในการบริหารแล้ว)
+  const scope = (has ? LINES.filter(l => l.sec !== 'POOL' && (nz(C.val(l.name, 'cy')) || nz(C.val(l.name, 'py')))) : []).map(l => {
+    const cy = C.val(l.name, 'cy'), py = C.val(l.name, 'py'), m = p.sig[l.name] || null;
+    const auto = pm !== null && pm > 0 && Math.abs(cy) > pm, manual = !auto && !!(m && m.on);
+    return { line: l.name, ref: l.ref, sec: l.sec, cy, py, ratio: pm ? Math.abs(cy) / pm : null, auto, manual, reason: m ? (m.reason || '') : '', sig: auto || manual };
+  });
+  const sig = scope.filter(s => s.sig);
+  // ROMM = ระดับที่สูงกว่าของความเสี่ยงสืบเนื่อง (IR) และความเสี่ยงการควบคุม (CR) ต่อ Assertion
+  const romm = sig.map(s => {
+    const r = p.romm[s.line] || {}, pres = REV_PRESUME.includes(s.line), why = String(r.why || '').trim();
+    const rows = ASSERT.map(([a, t]) => {
+      const irSet = (r.ir || {})[a] || (pres ? 'H' : ''), lowered = pres && irSet !== 'H';
+      const ir = lowered && !why ? 'H' : irSet, cr = (r.cr || {})[a] || '';
+      const rm = ir && cr ? (LRANK[ir] >= LRANK[cr] ? ir : cr) : '';
+      const mSet = (r.m || {})[a] || '', method = mSet || (rm ? REC[rm][0] : '');
+      return { a, t, irSet, ir, lowered, cr, romm: rm, mSet, method, changed: !!(rm && mSet && !REC[rm].includes(mSet)) };
+    });
+    return Object.assign({}, s, { pres, why, rows, needWhy: pres && rows.some(x => x.lowered) && !why });
+  });
+  const cur = { bm: p.bm, base, omPct: p.omPct, pmPct: p.pmPct, cttPct: p.cttPct, reason: String(p.bmReason || '').trim() };
+  const status = !p.saved ? 'none' : Object.keys(cur).every(k => p.saved[k] === cur[k]) ? 'saved' : 'changed';
+  const issues = [];
+  if (!has) issues.push('ยังไม่ได้นำเข้า TB');
+  const drafts = S.adj.filter(j => j.status === 'draft').length;
+  if (drafts) issues.push(`มีร่าง ADJ/RJE ที่ยังไม่บันทึก ${drafts} รายการ ยอดที่ใช้วางแผนยังไม่รวมรายการเหล่านี้`);
+  if (!p.bm) issues.push('ยังไม่ได้เลือก Benchmark');
+  else if (has && sel.v <= 0) issues.push(`Benchmark "${sel.t}" ติดลบหรือเป็นศูนย์ (${fmt(sel.v)}) คำนวณด้วยค่าสัมบูรณ์ ควรพิจารณาว่าเหมาะสมหรือไม่`);
+  for (const k in PCT_KEYS) if (!pctOk(p[k])) issues.push(`${PCT_KEYS[k]} ${p[k] === null ? 'ยังไม่ได้กรอก' : 'ต้องมากกว่า 0 และไม่เกิน 100'}`);
+  if (!cur.reason) issues.push('ยังไม่ได้กรอกเหตุผลที่เลือก Benchmark');
+  if (status === 'none') issues.push('Materiality ยังไม่บันทึก (กดปุ่ม บันทึก Materiality)');
+  if (status === 'changed') issues.push('Materiality มีการเปลี่ยนแปลงหลังบันทึก ต้องบันทึกใหม่');
+  scope.filter(s => s.manual && !String(s.reason).trim()).forEach(s => issues.push(`${s.line}: กำหนดเป็น Significant แต่ยังไม่มีเหตุผลเชิงคุณภาพ`));
+  romm.filter(x => x.needWhy).forEach(x => issues.push(`${x.line}: ลดความเสี่ยงสืบเนื่องจากระดับสูงแต่ยังไม่มีเหตุผล จึงยังใช้ระดับสูง`));
+  const inc = romm.reduce((n, x) => n + x.rows.filter(r => !r.romm).length, 0);
+  if (inc) issues.push(`ROMM ยังประเมินไม่ครบ ${inc} Assertion`);
+  return { bms, sel, base, om, pm, ctt, scope, sig, romm, status, issues };
+}
+function planSave() {
+  const p = PL(), X = planCalc(), miss = [];
+  if (!S.tb.length) miss.push('นำเข้า TB ก่อน');
+  if (!p.bm) miss.push('เลือก Benchmark');
+  for (const k in PCT_KEYS) if (!pctOk(p[k])) miss.push(`กรอก ${PCT_KEYS[k]} (มากกว่า 0 ไม่เกิน 100)`);
+  if (!String(p.bmReason || '').trim()) miss.push('กรอกเหตุผลที่เลือก Benchmark');
+  if (miss.length) { tell('ยังบันทึก Materiality ไม่ได้', `<ul>${miss.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`); return false; }
+  p.saved = { bm: p.bm, base: X.base, omPct: p.omPct, pmPct: p.pmPct, cttPct: p.cttPct, reason: String(p.bmReason).trim(), om: X.om, pm: X.pm, ctt: X.ctt, at: new Date().toISOString() };
+  touch(); render(); return true;
+}
+function validatePlan(o) {
+  const e = [], isO = x => x && typeof x === 'object' && !Array.isArray(x), isS = x => typeof x === 'string';
+  const pctV = x => x === null || (typeof x === 'number' && isFinite(x) && x >= 0);
+  if (!isO(o)) return ['plan ต้องเป็นออบเจ็กต์'];
+  if (o.bm !== undefined && !['', ...BM.map(b => b.k)].includes(o.bm)) e.push(`plan.bm ไม่รู้จัก: ${o.bm}`);
+  for (const k in PCT_KEYS) if (o[k] !== undefined && !pctV(o[k])) e.push(`plan.${k} ต้องเป็นตัวเลขหรือว่าง`);
+  if (o.bmReason !== undefined && !isS(o.bmReason)) e.push('plan.bmReason ต้องเป็นข้อความ');
+  if (o.saved !== undefined && o.saved !== null && !isO(o.saved)) e.push('plan.saved ไม่ถูกต้อง');
+  if (o.sig !== undefined) { if (!isO(o.sig)) e.push('plan.sig ต้องเป็นออบเจ็กต์'); else Object.entries(o.sig).forEach(([k, v]) => {
+    if (!LINE[k]) e.push(`plan.sig: ไม่รู้จักรายการ ${k}`); if (!isO(v) || typeof v.on !== 'boolean' || !isS(v.reason)) e.push(`plan.sig[${k}] ต้องมี on (true/false) และ reason`); }); }
+  if (o.romm !== undefined) { if (!isO(o.romm)) e.push('plan.romm ต้องเป็นออบเจ็กต์'); else Object.entries(o.romm).forEach(([k, v]) => {
+    if (!LINE[k]) e.push(`plan.romm: ไม่รู้จักรายการ ${k}`); if (!isO(v)) { e.push(`plan.romm[${k}] ไม่ถูกต้อง`); return; }
+    [['ir', LVL], ['cr', LVL], ['m', null]].forEach(([f, ok]) => { if (v[f] === undefined) return; if (!isO(v[f])) { e.push(`plan.romm[${k}].${f} ไม่ถูกต้อง`); return; }
+      Object.entries(v[f]).forEach(([a, x]) => { if (!ASSERT.some(z => z[0] === a)) e.push(`plan.romm[${k}].${f}: ไม่รู้จัก Assertion ${a}`);
+        if (!(x === '' || (ok ? ok[x] : METHODS.includes(x)))) e.push(`plan.romm[${k}].${f}.${a} ค่าไม่ถูกต้อง: ${x}`); }); });
+    if (v.why !== undefined && !isS(v.why)) e.push(`plan.romm[${k}].why ต้องเป็นข้อความ`); }); }
+  return e;
+}
+function planSummaryHTML(X, Y, forPrint) {
+  const p = PL(), tc = forPrint ? '' : ' class="t"';
+  const st = X.status === 'saved' ? `<span class="badge ok">บันทึกแล้ว ${esc(new Date(p.saved.at).toLocaleString('th-TH'))}</span>`
+    : X.status === 'changed' ? '<span class="badge warn">เปลี่ยนหลังบันทึก ต้องบันทึกใหม่</span>' : '<span class="badge bad">ยังไม่บันทึก</span>';
+  const v = x => x === null ? '-' : fmt(x), pc = x => pctOk(x) ? x + '%' : '-';
+  let h = `<h3>1. Materiality ${st}</h3>
+   <div class="pfig"><div><span>OM (${pc(p.omPct)} ของ ${X.sel ? esc(X.sel.t) : 'Benchmark'})</span><b>${v(X.om)}</b></div>
+   <div><span>PM (${pc(p.pmPct)} ของ OM)</span><b>${v(X.pm)}</b></div><div><span>CTT (${pc(p.cttPct)} ของ OM)</span><b>${v(X.ctt)}</b></div></div>
+   <div class="small">Benchmark: <b>${X.sel ? esc(X.sel.t) : 'ยังไม่ได้เลือก'}</b>${X.sel ? ` ${fmt(X.sel.v)} บาท (${esc(X.sel.src)} ปี ${esc(Y.cy)} หลังปรับปรุง)` : ''}<br>
+   เหตุผลที่เลือก: ${String(p.bmReason || '').trim() ? esc(p.bmReason) : '<span class="badge bad">ยังไม่ได้กรอก</span>'}</div>
+   <h3>2. รายการ Significant (${X.sig.length} จาก ${X.scope.length} รายการ)</h3>`;
+  h += X.sig.length ? `<table${tc}><thead><tr><th>รายการในงบ</th><th class="n">ยอด ${esc(Y.cy)}</th><th class="n">เท่าของ PM</th><th>เกณฑ์</th></tr></thead><tbody>
+   ${X.sig.map(s => `<tr><td>${esc(s.line)}</td><td class="n">${fmt(s.cy)}</td><td class="n">${s.ratio === null ? '-' : s.ratio.toFixed(2)}</td><td>${s.auto ? 'เกิน PM' : 'เชิงคุณภาพ: ' + (String(s.reason).trim() ? esc(s.reason) : '<span class="badge bad">ยังไม่มีเหตุผล</span>')}</td></tr>`).join('')}</tbody></table>` : '<p class="small muted">ยังไม่มีรายการ Significant</p>';
+  h += `<h3>3. ROMM และวิธีตรวจที่เลือก</h3>`;
+  h += X.romm.length ? `<table${tc}><thead><tr><th>รายการในงบ</th>${ASSERT.map(([, t]) => `<th class="c">${t}</th>`).join('')}</tr></thead><tbody>
+   ${X.romm.map(x => `<tr><td>${esc(x.line)}${x.pres ? '<div class="small muted">ข้อสันนิษฐานความเสี่ยงการรับรู้รายได้' + (x.why ? ' · ลดระดับ: ' + esc(x.why) : '') + '</div>' : ''}</td>
+     ${x.rows.map(r => `<td class="c">${r.romm ? `${lv(r.romm)} · ${esc(r.method)}${r.changed ? ' <span class="badge warn">ผู้ใช้เปลี่ยน</span>' : ''}` : '<span class="badge bad">ยังไม่ครบ</span>'}<div class="small muted">IR ${r.ir ? LVL[r.ir] : '-'} / CR ${r.cr ? LVL[r.cr] : '-'}</div></td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="small muted">ยังไม่มีรายการให้ประเมิน</p>';
+  h += X.issues.length ? `<h3>จุดที่ยังค้าง (${X.issues.length})</h3><ol class="small">${X.issues.map(i => `<li>${esc(i)}</li>`).join('')}</ol>` : '<p class="small"><span class="badge ok">ครบทุกส่วน</span></p>';
+  return h;
+}
+const planRaw = {};
+function pctField(k, id) {
+  const p = PL(), r = planRaw[k], parsed = r === undefined ? undefined : parsePct(r);
+  const shown = r !== undefined && (parsed === p[k] || (Number.isNaN(parsed) && p[k] === null)) ? r : (p[k] === null ? '' : String(p[k]));
+  return `<input type="text" inputmode="decimal" class="pin" id="${id}" data-pk="${k}" value="${esc(shown)}" aria-label="${esc(PCT_KEYS[k])}"> %`;
+}
+function parsePct(s) { s = String(s).trim().replace(/,/g, ''); if (s === '') return null; return /^\d*\.?\d*$/.test(s) && s !== '.' ? parseFloat(s) : NaN; }
+VIEWS.plan = C => {
+  const Y = years(), p = PL(), X = planCalc(C);
+  if (!S.tb.length) return '<div class="card"><h2>วางแผนงานสอบ</h2><div class="empty">ยังไม่มี TB · นำเข้า TB (แท็บ 2) และจับคู่รายการในงบ (แท็บ 3) ก่อน</div></div>';
+  const v = x => x === null ? '<span class="muted">-</span>' : fmt(x);
+  const sel = ['', 'L', 'M', 'H'];
+  let h = `<div id="planView"><div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">วางแผนงานสอบ ปี ${esc(Y.cy)}</h2>
+    <button class="btn" type="button" data-pact="print">พิมพ์สรุปการวางแผน</button></div>
+    <p class="small muted" style="margin:4px 0 0">ยอดทั้งหมดมาจาก TB หลังปรับปรุงปี ${esc(Y.cy)} (รวมเฉพาะ ADJ ที่บันทึกแล้ว) ตรงกับยอดในงบการเงินแท็บ 7–8</p></div>`;
+  // 1 Materiality
+  h += `<div class="card"><h2>1. Materiality</h2><div class="tblwrap"><table class="t"><thead><tr><th class="c">เลือก</th><th>Benchmark</th><th class="n">ยอด ${esc(Y.cy)}</th><th>ที่มา</th></tr></thead><tbody>
+    ${X.bms.map(b => `<tr class="${p.bm === b.k ? 'sig' : ''}"><td class="c"><input type="radio" name="pbm" id="pbm-${b.k}" data-pk="bm" value="${b.k}"${p.bm === b.k ? ' checked' : ''}></td>
+      <td><label for="pbm-${b.k}">${esc(b.t)}</label>${b.v <= 0 ? ' <span class="badge warn">ติดลบ/ศูนย์</span>' : ''}</td><td class="n">${fmt(b.v)}</td><td class="small muted">${esc(b.src)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="small muted">โปรแกรมไม่เลือก Benchmark และไม่ใส่ % ของ OM ให้ ผู้สอบต้องเลือกและกรอกเอง</p>
+    <div class="tblwrap"><table class="t"><thead><tr><th>ระดับ</th><th>สูตร</th><th class="n">%</th><th class="n">จำนวนเงิน (บาท)</th></tr></thead><tbody>
+     <tr><td><b>OM</b> ความมีสาระสำคัญโดยรวม</td><td class="small">Benchmark${X.sel ? ` (${fmt(X.base)})` : ''} × %</td><td class="n">${pctField('omPct', 'pOm')}</td><td class="n" id="pvOm">${v(X.om)}</td></tr>
+     <tr><td><b>PM</b> ความมีสาระสำคัญในการปฏิบัติงาน</td><td class="small">OM × % (ค่าเริ่ม 75%)</td><td class="n">${pctField('pmPct', 'pPm')}</td><td class="n" id="pvPm">${v(X.pm)}</td></tr>
+     <tr><td><b>CTT</b> เกณฑ์ผลต่างที่ไม่มีนัยสำคัญ</td><td class="small">OM × % (ค่าเริ่ม 5%)</td><td class="n">${pctField('cttPct', 'pCtt')}</td><td class="n" id="pvCtt">${v(X.ctt)}</td></tr></tbody></table></div>
+    ${X.sel && X.sel.v <= 0 ? `<div class="msg warn">Benchmark ที่เลือกติดลบหรือเป็นศูนย์ (${fmt(X.sel.v)}) โปรแกรมคำนวณด้วยค่าสัมบูรณ์ ควรพิจารณาว่าเหมาะสมหรือไม่</div>` : ''}
+    <label class="f" style="margin-top:8px">เหตุผลที่เลือก Benchmark (ต้องกรอกก่อนบันทึก)<textarea id="pWhy" data-pk="bmReason">${esc(p.bmReason)}</textarea></label>
+    <div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-pact="matsave">บันทึก Materiality</button>
+     ${X.status === 'saved' ? `<span class="badge ok">บันทึกแล้ว ${esc(new Date(p.saved.at).toLocaleString('th-TH'))}</span>` : X.status === 'changed' ? '<span class="badge warn">มีการเปลี่ยนแปลงหลังบันทึก ต้องบันทึกใหม่</span>' : '<span class="badge bad">ยังไม่บันทึก</span>'}</div></div>`;
+  // 2 Scoping
+  const nA = X.sig.filter(s => s.auto).length, nM = X.sig.length - nA;
+  h += `<div class="card"><h2>2. Scoping</h2>
+    <p class="small">PM = <b>${X.pm === null ? 'ยังคำนวณไม่ได้' : fmt(X.pm)}</b> · Significant ${X.sig.length} รายการ (เกิน PM ${nA} · ผู้สอบกำหนดเอง ${nM}) · ยอดปี ${esc(Y.cy)} เทียบค่าสัมบูรณ์กับ PM</p>
+    ${X.pm === null ? '<div class="msg warn">ยังไม่มี PM ธง Significant อัตโนมัติจะขึ้นเมื่อเลือก Benchmark และกรอก % ครบ</div>' : ''}
+    <div class="tblwrap"><table class="t"><thead><tr><th>รายการในงบ</th><th class="n">${esc(Y.cy)}</th><th class="n">${esc(Y.py)}</th><th class="n">เท่าของ PM</th><th>Significant</th><th style="min-width:240px">เหตุผลเชิงคุณภาพ (ถ้ากำหนดเอง)</th></tr></thead><tbody>
+    ${X.scope.map((s, i) => `<tr class="${s.sig ? 'sig' : ''}" data-pscope="${esc(s.line)}"><td><span class="code small">${esc(s.ref)}</span> ${esc(s.line)}</td><td class="n">${fmt(s.cy)}</td><td class="n">${fmt(s.py)}</td>
+      <td class="n">${s.ratio === null ? '-' : s.ratio.toFixed(2)}</td>
+      <td>${s.auto ? '<span class="badge bad">Significant · เกิน PM</span>' : `<label class="small"><input type="checkbox" id="psg-${i}" data-psig="${esc(s.line)}"${s.manual ? ' checked' : ''}> กำหนดเป็น Significant</label>`}</td>
+      <td>${s.auto ? '' : s.manual ? `<input class="wide" type="text" id="psr-${i}" data-psr="${esc(s.line)}" value="${esc(s.reason)}" placeholder="เหตุผลเชิงคุณภาพ">${String(s.reason).trim() ? '' : ' <span class="badge bad">ต้องกรอกเหตุผล</span>'}` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+  // 3 ROMM
+  h += `<div class="card"><h2>3. ROMM (เฉพาะรายการ Significant)</h2>
+    <p class="small muted">ROMM = ระดับที่สูงกว่าระหว่างความเสี่ยงสืบเนื่อง (IR) และความเสี่ยงการควบคุม (CR) · วิธีที่แนะนำ: สูง = MUS 95% · กลาง = MUS 90% หรือ Random · ต่ำ = Analytical · เปลี่ยนวิธีได้</p>
+    ${X.romm.length ? X.romm.map((x, i) => `<h3>${esc(x.line)} <span class="small muted">${fmt(x.cy)} บาท · ${x.auto ? 'เกิน PM' : 'กำหนดเอง'}</span></h3>
+      ${x.pres ? `<div class="msg warn small">ข้อสันนิษฐานความเสี่ยงการรับรู้รายได้: ตั้งความเสี่ยงสืบเนื่องเป็นสูงไว้ก่อน ลดได้เมื่อกรอกเหตุผล${x.needWhy ? ' · <b>ยังไม่มีเหตุผล จึงยังใช้ระดับสูง</b>' : ''}
+        <input class="wide" style="margin-top:4px" type="text" id="pwh-${i}" data-pwhy="${esc(x.line)}" value="${esc((PL().romm[x.line] || {}).why || '')}" placeholder="เหตุผลที่ลดความเสี่ยงสืบเนื่องของรายได้"></div>` : ''}
+      <div class="tblwrap"><table class="t"><thead><tr><th>Assertion</th><th>ความเสี่ยงสืบเนื่อง</th><th>ความเสี่ยงการควบคุม</th><th class="c">ROMM</th><th>วิธีที่แนะนำ</th><th>วิธีตรวจที่เลือก</th></tr></thead><tbody>
+      ${x.rows.map(r => `<tr><td>${r.t}</td>
+        <td><select id="pir-${i}-${r.a}" data-pline="${esc(x.line)}" data-pa="${r.a}" data-pr="ir">${(x.pres ? ['L', 'M', 'H'] : sel).map(o => `<option value="${o}"${r.irSet === o ? ' selected' : ''}>${o ? LVL[o] : '- เลือก -'}</option>`).join('')}</select>${r.lowered && !x.why ? ' <span class="badge warn">ใช้สูง</span>' : ''}</td>
+        <td><select id="pcr-${i}-${r.a}" data-pline="${esc(x.line)}" data-pa="${r.a}" data-pr="cr">${sel.map(o => `<option value="${o}"${r.cr === o ? ' selected' : ''}>${o ? LVL[o] : '- เลือก -'}</option>`).join('')}</select></td>
+        <td class="c">${lv(r.romm)}</td><td class="small">${r.romm ? REC_T[r.romm] : '<span class="muted">เลือก IR และ CR ก่อน</span>'}</td>
+        <td><select id="pm-${i}-${r.a}" data-pline="${esc(x.line)}" data-pa="${r.a}" data-pr="m"><option value=""${r.mSet ? '' : ' selected'}>ตามที่แนะนำ${r.romm ? ' (' + REC[r.romm][0] + ')' : ''}</option>${METHODS.map(o => `<option${r.mSet === o ? ' selected' : ''}>${o}</option>`).join('')}</select>${r.changed ? ' <span class="badge warn">ผู้ใช้เปลี่ยน</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`).join('')
+      : '<p class="small muted">ยังไม่มีรายการ Significant</p>'}</div>`;
+  // 4 Summary
+  h += `<div class="card" id="planSum"><h2>4. สรุปการวางแผน</h2>${planSummaryHTML(X, Y, false)}</div></div>`;
+  return h;
+};
+function doPlanPrint() {
+  if (!S.tb.length) { tell('ยังพิมพ์ไม่ได้', 'นำเข้า TB ก่อน'); return; }
+  const Y = years(), c = tctx(), X = planCalc();
+  $('#print').innerHTML = `<div class="pp"><div class="ph"><div>${hl(c.company)}</div><div>สรุปการวางแผนงานสอบบัญชี</div><div>สำหรับปีสิ้นสุดวันที่ ${hl(c.fyEnd)}</div></div><div class="prule"></div>${planSummaryHTML(X, Y, true)}</div>`;
+  document.body.classList.add('printing');
+  const done = () => { document.body.classList.remove('printing'); $('#print').innerHTML = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done); window.print(); setTimeout(() => { if (!window.matchMedia('print').matches) done(); }, 1500);
+}
+function planRerender(t) {
+  const id = t && t.id, s = t && t.selectionStart, en = t && t.selectionEnd; render();
+  const n = id && document.getElementById(id); if (n) { n.focus(); try { if (s !== null && s !== undefined) n.setSelectionRange(s, en); } catch (_) { /* radio/select */ } }
+}
+function rommOf(line) { const p = PL(); return p.romm[line] || (p.romm[line] = { ir: {}, cr: {}, m: {}, why: '' }); }
+
+/* =====================================================================
+   Sampling: นำเข้า GL · กระทบยอดกับ TB ก่อนปรับปรุง · MUS / Random / Key items · ผลตรวจ
+   GL อ่านในเครื่องผ่านปุ่มนำเข้าเท่านั้น เก็บใน S.gl.rows = [วันที่ ISO, เลขที่เอกสาร, รหัสบัญชี, ชื่อบัญชี, รายละเอียด, Dr.(Cr.)]
+   ===================================================================== */
+const GL_HEAD = [['d', 'วันที่'], ['doc', 'เลขที่เอกสาร'], ['code', 'รหัสบัญชี'], ['name', 'ชื่อบัญชี'], ['desc', 'รายละเอียด'], ['amt', 'Dr.(Cr.)']];
+const OPEN_RE = /ยอดยกมา/;
+const CF = { 95: 3.0, 90: 2.3, 80: 1.6 };
+const SM_METHOD = { MUS: 'MUS', Random: 'Random', Key: 'Key items' };
+const SIDE_T = { dr: 'ด้านเดบิต (ยอดบวก)', cr: 'ด้านเครดิต (ยอดลบ)', abs: 'ทั้งสองด้าน (ค่าสัมบูรณ์)' };
+let glImp = null, sampSel = null;
+const hnorm = s => cellStr(s).replace(/\s+/g, '').toLowerCase();
+function seedHash(s) { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^ h >>> 16) >>> 0; }
+function rng(seed) { let a = seedHash(String(seed)); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); }
+function xlDate(v) {
+  if (typeof v === 'number' && isFinite(v)) { const d = new Date(Math.round((v - 25569) * 86400000)); return isNaN(d) ? String(v) : d.toISOString().slice(0, 10); }
+  const s = cellStr(v), m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s);
+  if (m) { let y = +m[3]; if (y > 2400) y -= 543; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  return s;
+}
+/* ---------- GL import ---------- */
+function glFind(src) {
+  for (let r = 0; r < Math.min(20, src.aoa.length); r++) {
+    const hd = (src.aoa[r] || []).map(hnorm), cols = {}, miss = [];
+    GL_HEAD.forEach(([k, t]) => { const i = hd.indexOf(hnorm(t)); if (i < 0) miss.push(t); else cols[k] = i; });
+    if (!miss.length) return { header: r, cols };
+    if (miss.length < GL_HEAD.length && (!src._best || miss.length < src._best.length)) src._best = miss;
+  }
+  return null;
+}
+function glParse(src, f) {
+  const rows = [], codes = new Set(S.tb.map(a => a.code)); let skipped = 0, open = 0;
+  for (let r = f.header + 1; r < src.aoa.length; r++) {
+    const x = src.aoa[r] || [], code = cellStr(x[f.cols.code]);
+    if (!code) { if (x.some(v => v !== null && v !== '')) skipped++; continue; }
+    const row = [xlDate(x[f.cols.d]), cellStr(x[f.cols.doc]), code, cellStr(x[f.cols.name]), cellStr(x[f.cols.desc]), r2(num(x[f.cols.amt]))];
+    if (OPEN_RE.test(row[4])) open++; rows.push(row);
+  }
+  const notInTb = {}; rows.forEach(r => { if (!codes.has(r[2])) { const o = notInTb[r[2]] || (notInTb[r[2]] = { code: r[2], name: r[3], n: 0, sum: 0 }); o.n++; o.sum = r2(o.sum + r[5]); } });
+  const ds = rows.map(r => r[0]).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  return { rows, skipped, open, sum: r2(rows.reduce((s, r) => s + r[5], 0)), notInTb: Object.values(notInTb), from: ds[0] || '', to: ds[ds.length - 1] || '' };
+}
+async function onGlFile(file) {
+  try {
+    const sources = await readSources([file]), found = [];
+    sources.forEach(s => { const f = glFind(s); if (f) found.push({ s, f }); });
+    if (!found.length) { glImp = null; render();
+      tell('ไม่พบหัวคอลัมน์ GL', `<p>ต้องมีหัวคอลัมน์ครบ: ${GL_HEAD.map(h => esc(h[1])).join(' | ')}</p><ul>${sources.map(s => `<li>${esc(s.name)}: ${s._best ? 'ขาด ' + s._best.map(esc).join(', ') : 'ไม่พบหัวคอลัมน์'}</li>`).join('')}</ul>`); return; }
+    const { s, f } = found[0]; glImp = { file: file.name, sheet: s.sheet || s.name, header: f.header + 1, cols: Object.fromEntries(Object.entries(f.cols).map(([k, i]) => [k, colName(i)])), p: glParse(s, f), others: found.length - 1 };
+    render();
+  } catch (e) { tell('อ่านไฟล์ GL ไม่สำเร็จ', esc(e.message)); }
+}
+async function doGlImport() {
+  if (!glImp || !glImp.p.rows.length) return;
+  if (S.gl && !(await ask('แทนที่ GL เดิม?', `GL เดิม ${S.gl.rows.length} รายการจะถูกแทนที่ งานสุ่มที่สุ่มแล้วจะขึ้นเตือนถ้าประชากรเปลี่ยน`, 'แทนที่'))) return;
+  S.gl = { meta: { file: glImp.file, sheet: glImp.sheet, header: glImp.header, cols: glImp.cols, rows: glImp.p.rows.length, open: glImp.p.open, sum: glImp.p.sum, from: glImp.p.from, to: glImp.p.to, importedAt: new Date().toISOString() }, rows: glImp.p.rows };
+  glImp = null; touch(); render();
+}
+/* ---------- population & reconciliation ---------- */
+function sampPop(sm) {
+  const accts = S.tb.filter(a => S.map[a.code] === sm.line), codes = new Set(accts.map(a => a.code));
+  const gl = {}, pop = []; let openN = 0, openSum = 0, oppN = 0, oppSum = 0;
+  (S.gl ? S.gl.rows : []).forEach((r, gi) => {
+    if (!codes.has(r[2])) return; gl[r[2]] = r2((gl[r[2]] || 0) + r[5]);
+    if (OPEN_RE.test(r[4])) { openN++; openSum = r2(openSum + r[5]); return; }
+    const a = r[5], inSide = sm.side === 'dr' ? a > 0 : sm.side === 'cr' ? a < 0 : nz(a);
+    if (inSide) pop.push({ gi, d: r[0], doc: r[1], code: r[2], name: r[3], desc: r[4], amt: a, v: r2(Math.abs(a)) });
+    else if (nz(a)) { oppN++; oppSum = r2(oppSum + a); }
+  });
+  const rec = accts.map(a => ({ code: a.code, name: a.name, tb: r2(a.cy), gl: r2(gl[a.code] || 0) })).map(x => Object.assign(x, { diff: r2(x.gl - x.tb) }));
+  const tbT = r2(rec.reduce((s, x) => s + x.tb, 0)), glT = r2(rec.reduce((s, x) => s + x.gl, 0)), diff = r2(glT - tbT);
+  const reconOk = !nz(diff) || !!(sm.recon && sm.recon.diff === diff && String(sm.recon.reason || '').trim());
+  const total = r2(pop.reduce((s, x) => s + x.v, 0));
+  const fp = fnv(sm.line + '|' + sm.side + '|' + pop.map(x => `${x.gi}|${x.code}|${x.doc}|${x.amt}`).join(';'));
+  return { rec, tbT, glT, diff, reconOk, pop, total, count: pop.length, openN, openSum, oppN, oppSum, fp };
+}
+function sampParams(sm, P) {
+  const e = [], tm = num(sm.tm), seed = String(sm.seed || '').trim(), out = { method: sm.method, side: sm.side, seed, tm };
+  if (!S.gl) e.push('ยังไม่ได้นำเข้า GL');
+  if (!P.reconOk) e.push('ผลรวม GL ไม่เท่ายอด TB ก่อนปรับปรุง ต้องยืนยันพร้อมเหตุผลก่อน');
+  if (!P.count) e.push('ไม่มีรายการในประชากรให้สุ่ม');
+  if (!SM_METHOD[sm.method]) e.push('ยังไม่ได้เลือกวิธีสุ่ม');
+  if (sm.method === 'MUS' || sm.method === 'Random') if (!seed) e.push('ยังไม่ได้กรอก seed');
+  if (sm.method === 'MUS') {
+    if (!(tm > 0)) e.push('TM ต้องมากกว่า 0');
+    out.conf = +sm.conf; out.cf = CF[out.conf]; if (!out.cf) e.push('เลือกระดับความเชื่อมั่น');
+    if (tm > 0 && out.cf && P.total > 0) { out.n = Math.ceil(P.total * out.cf / tm - 1e-9); out.J = P.total / out.n; }
+  }
+  if (sm.method === 'Random') { const n = num(sm.n); out.n = n; if (!(tm > 0)) e.push('TM ต้องมากกว่า 0'); if (!(Number.isInteger(n) && n >= 1)) e.push('จำนวนตัวอย่าง n ต้องเป็นจำนวนเต็มตั้งแต่ 1'); else if (n > P.count) e.push(`n (${n}) มากกว่าจำนวนรายการในประชากร (${P.count})`); }
+  if (sm.method === 'Key') { const k = num(sm.keyMin); out.keyMin = k; if (!(k > 0)) e.push('ยอดขั้นต่ำของ Key items ต้องมากกว่า 0'); }
+  out.errs = e; return out;
+}
+/* ---------- selection (seed เดิม + ประชากรเดิม = ตัวอย่างชุดเดิม) ---------- */
+function sampSelect(P, q) {
+  const pop = P.pop, pick = (x, extra) => Object.assign({ gi: x.gi, d: x.d, doc: x.doc, code: x.code, name: x.name, desc: x.desc, amt: x.amt, v: x.v, hits: 1, key: false, aud: '' }, extra || {});
+  if (q.method === 'MUS') {
+    const R = rng(q.seed), J = q.J, Jc = J * 100, start = (1 - R()) * J, hits = new Array(pop.length).fill(0);
+    let cum = 0, k = 0;
+    for (let i = 0; i < pop.length && k < q.n; i++) { cum += Math.round(pop[i].v * 100);
+      while (k < q.n && start * 100 + k * Jc <= cum + 1e-6) { hits[i]++; k++; } }
+    if (k < q.n && pop.length) hits[pop.length - 1] += q.n - k;      // เศษทศนิยมของจุดสุดท้าย
+    pop.forEach((x, i) => { if (!hits[i] && x.v * 100 >= Jc - 1e-6) hits[i] = 1; });   // กันพลาด: ยอด ≥ ช่วงต้องถูกเลือกเสมอ
+    const picks = pop.map((x, i) => hits[i] ? pick(x, { hits: hits[i], key: x.v * 100 >= Jc - 1e-6 }) : null).filter(Boolean);
+    return { picks, J, start: r2(start), points: q.n };
+  }
+  if (q.method === 'Random') {
+    const R = rng(q.seed), idx = pop.map((_, i) => i);
+    for (let i = 0; i < q.n; i++) { const j = i + Math.floor(R() * (idx.length - i)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    return { picks: idx.slice(0, q.n).sort((a, b) => a - b).map(i => pick(pop[i])), points: q.n };
+  }
+  const picks = pop.filter(x => x.v >= q.keyMin).map(x => pick(x, { key: true }));
+  return { picks, points: picks.length, untested: r2(P.total - picks.reduce((s, x) => s + x.v, 0)) };
+}
+async function sampRun(sm) {
+  const P = sampPop(sm), q = sampParams(sm, P);
+  if (q.errs.length) { tell('ยังสุ่มไม่ได้', `<ul>${q.errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`); return; }
+  if (sm.run && sm.run.picks.some(p => String(p.aud).trim() !== '') && !(await ask('สุ่มใหม่?', 'ยอดที่ตรวจได้ที่กรอกไว้ในชุดเดิมจะถูกล้าง', 'สุ่มใหม่'))) return;
+  const s = sampSelect(P, q), pm = planCalc().pm;
+  sm.run = { at: new Date().toISOString(), method: q.method, side: q.side, seed: q.seed, tm: q.tm, conf: q.conf || null, cf: q.cf || null, n: q.n || null, keyMin: q.keyMin || null,
+    J: s.J || null, start: s.start || null, points: s.points, total: P.total, count: P.count, fp: P.fp, untested: s.untested === undefined ? null : s.untested, pm: pm, picks: s.picks };
+  touch(); render();
+}
+const audParse = s => { s = String(s ?? '').trim(); if (!s) return null; return /^\(?-?[\d,]*\.?\d+\)?$/.test(s) ? num(s) : NaN; };
+function sampStale(sm, P, q) {
+  const r = sm.run; if (!r) return [];
+  const w = [];
+  if (r.fp !== P.fp) w.push('ข้อมูลประชากรเปลี่ยนหลังสุ่ม (นำเข้า GL ใหม่ เปลี่ยนการจับคู่ หรือเปลี่ยนด้านที่สุ่ม) ต้องสุ่มใหม่');
+  const same = (a, b) => a === b || (a == null && b == null);
+  if (!same(r.method, q.method) || !same(r.seed, q.seed) || (r.method !== 'Key' && !same(r.tm, q.tm)) || (r.method === 'MUS' && !same(r.conf, q.conf)) || (r.method === 'Random' && !same(r.n, q.n)) || (r.method === 'Key' && !same(r.keyMin, q.keyMin)))
+    w.push('พารามิเตอร์การสุ่มเปลี่ยนหลังสุ่ม ตัวอย่างด้านล่างยังเป็นชุดเดิม ต้องกดสุ่มใหม่ถ้าจะใช้ค่าใหม่');
+  return w;
+}
+function sampEval(sm) {
+  const r = sm.run; if (!r) return { done: false, tested: 0, total: 0 };
+  const rows = r.picks.map(p => { const a = audParse(p.aud); return { p, a, bad: Number.isNaN(a), diff: a === null || Number.isNaN(a) ? null : r2(p.v - a) }; });
+  const tested = rows.filter(x => x.diff !== null).length, bad = rows.filter(x => x.bad).length, out = { rows, tested, bad, total: rows.length, done: tested === rows.length && rows.length > 0 };
+  if (!out.done) return out;
+  const book = r2(rows.reduce((s, x) => s + x.p.v, 0)), dsum = r2(rows.reduce((s, x) => s + x.diff, 0));
+  let proj;
+  if (r.method === 'MUS') proj = rows.reduce((s, x) => s + (x.p.key ? x.diff : (x.p.v ? x.diff / x.p.v : 0) * r.J), 0);
+  else if (r.method === 'Random') proj = book ? dsum / book * r.total : 0;
+  else proj = dsum;
+  return Object.assign(out, { book, dsum, proj: r2(proj), over: r.tm > 0 ? Math.abs(r2(proj)) > r.tm : null });
+}
+function sampCSV(sm) {
+  const r = sm.run, E = sampEval(sm), q = v => { const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const n2 = x => x === null || x === undefined || Number.isNaN(x) ? '' : (+x).toFixed(2);
+  const head = [['รายการในงบ', sm.line], ['วิธี', SM_METHOD[r.method] + (r.conf ? ` ความเชื่อมั่น ${r.conf}% (CF ${(+r.cf).toFixed(1)})` : '')], ['ด้านที่สุ่ม', SIDE_T[r.side]], ['seed', r.seed || '-'],
+    ['ยอดประชากร', n2(r.total)], ['จำนวนรายการในประชากร', r.count], ['TM', n2(r.tm)], ['n (จุดสุ่ม)', r.points], ['ช่วง (J)', n2(r.J)], ['จุดเริ่ม', n2(r.start)], ['Key items ยอดขั้นต่ำ', n2(r.keyMin)], ['สุ่มเมื่อ', r.at], ['รหัสตรวจสอบประชากร', r.fp]];
+  const cols = ['ลำดับ', 'วันที่', 'เลขที่เอกสาร', 'รหัสบัญชี', 'ชื่อบัญชี', 'รายละเอียด', 'Dr.(Cr.)', 'ยอดที่ใช้สุ่ม', 'ประเภท', 'จำนวนจุดสุ่ม', 'ยอดที่ตรวจได้', 'ผลต่าง'];
+  const body = E.rows.map((x, i) => [i + 1, x.p.d, x.p.doc, x.p.code, x.p.name, x.p.desc, n2(x.p.amt), n2(x.p.v), x.p.key ? 'Key item' : 'สุ่ม', x.p.hits, x.a === null ? '' : String(x.p.aud).trim(), n2(x.diff)]);
+  const tail = E.done ? [[], ['ผลต่างประมาณการทั้งประชากร', n2(E.proj)], ['เทียบ TM', E.over ? 'เกิน TM' : 'ไม่เกิน TM']] : [[], ['สถานะ', `ยังตรวจไม่ครบ ${E.tested}/${E.total} รายการ โปรแกรมยังไม่สรุปผล`]];
+  return '﻿' + [...head, [], cols, ...body, ...tail].map(r => r.map(q).join(',')).join('\r\n');
+}
+function sampDownload(sm) {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const nm = `sampling-${sm.line.replace(/[\\/:*?"<>|\s()]+/g, '-').slice(0, 40)}-${sm.run.method}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.csv`;
+  const url = URL.createObjectURL(new Blob([sampCSV(sm)], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
+  a.href = url; a.download = nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); return nm;
+}
+function sampDefaults(line) {
+  const X = planCalc(), r = X.romm.find(x => x.line === line); let m = '';
+  if (r) for (const o of ['MUS 95%', 'MUS 90%', 'Random']) if (r.rows.some(x => x.romm && x.method === o)) { m = o; break; }
+  return { method: m.startsWith('MUS') ? 'MUS' : m === 'Random' ? 'Random' : '', conf: m === 'MUS 90%' ? 90 : 95, tm: X.pm !== null ? String(X.pm) : '', keyMin: X.pm !== null ? String(X.pm) : '',
+    defSrc: m ? `แท็บวางแผน: ${m}${X.pm !== null ? ` · TM = PM ${fmt(X.pm)}` : ''}` : r ? `แท็บวางแผน: ยังไม่ได้ประเมิน ROMM ครบหรือเลือก Analytical${X.pm !== null ? ` · TM = PM ${fmt(X.pm)}` : ''}` : `รายการนี้ไม่ได้เป็น Significant ในแท็บวางแผน${X.pm !== null ? ` · TM = PM ${fmt(X.pm)}` : ''}` };
+}
+function sampNew(line) {
+  if (!LINE[line]) return;
+  const d = sampDefaults(line), sm = { id: uid(), line, side: LINE[line].sign > 0 ? 'dr' : 'cr', method: d.method, conf: d.conf, tm: d.tm, n: '', seed: '', keyMin: d.keyMin, defSrc: d.defSrc, reconReason: '', recon: null, run: null, createdAt: new Date().toISOString() };
+  S.samp.push(sm); sampSel = sm.id; touch(); render();
+}
+function validateSamp(o) {
+  const e = [], isO = x => x && typeof x === 'object' && !Array.isArray(x), isS = x => typeof x === 'string', isN = x => typeof x === 'number' && isFinite(x);
+  if (o.gl !== undefined && o.gl !== null) {
+    if (!isO(o.gl) || !isO(o.gl.meta) || !Array.isArray(o.gl.rows)) e.push('gl ต้องมี meta และ rows');
+    else { let bad = 0; o.gl.rows.forEach(r => { if (!Array.isArray(r) || r.length !== 6 || ![0, 1, 2, 3, 4].every(i => isS(r[i])) || !isN(r[5])) bad++; }); if (bad) e.push(`gl.rows ไม่ถูกต้อง ${bad} แถว (ต้องเป็น [วันที่, เลขที่เอกสาร, รหัส, ชื่อ, รายละเอียด, ยอด])`); }
+  }
+  if (o.samp !== undefined) {
+    if (!Array.isArray(o.samp)) e.push('samp ต้องเป็นรายการ');
+    else o.samp.forEach((s, i) => { const w = `samp[${i}]`;
+      if (!isO(s)) { e.push(`${w} ไม่ถูกต้อง`); return; }
+      if (!isS(s.id) || !s.id) e.push(`${w}.id ว่าง`);
+      if (!LINE[s.line]) e.push(`${w}.line ไม่รู้จัก: ${s.line}`);
+      if (!SIDE_T[s.side]) e.push(`${w}.side ไม่ถูกต้อง`);
+      if (!(s.method === '' || SM_METHOD[s.method])) e.push(`${w}.method ไม่ถูกต้อง`);
+      ['tm', 'n', 'seed', 'keyMin', 'reconReason'].forEach(k => { if (s[k] !== undefined && !isS(s[k])) e.push(`${w}.${k} ต้องเป็นข้อความ`); });
+      if (s.recon !== null && s.recon !== undefined && (!isO(s.recon) || !isN(s.recon.diff) || !isS(s.recon.reason))) e.push(`${w}.recon ไม่ถูกต้อง`);
+      if (s.run !== null && s.run !== undefined) { if (!isO(s.run) || !Array.isArray(s.run.picks) || !SM_METHOD[s.run.method]) e.push(`${w}.run ไม่ถูกต้อง`);
+        else s.run.picks.forEach((p, j) => { if (!isO(p) || !isN(p.v) || !isN(p.amt) || !isS(p.aud)) e.push(`${w}.run.picks[${j}] ไม่ถูกต้อง`); }); }
+    });
+  }
+  return e;
+}
+VIEWS.samp = C => {
+  const Y = years();
+  if (!S.tb.length) return '<div class="card"><h2>Sampling</h2><div class="empty">ยังไม่มี TB · นำเข้า TB (แท็บ 2) และจับคู่รายการในงบ (แท็บ 3) ก่อน</div></div>';
+  let h = `<div id="sampView"><div class="card"><h2>1. นำเข้า GL (.xlsx)</h2>
+    <p class="small muted">อ่านไฟล์ในเครื่องนี้ ไม่มีการส่งข้อมูลออก หาคอลัมน์จากชื่อหัว: ${GL_HEAD.map(x => esc(x[1])).join(' | ')} · แถวที่รายละเอียดมีคำว่า "ยอดยกมา" ใช้กระทบยอดเท่านั้น ไม่นำไปสุ่ม</p>
+    <div class="row"><input type="file" id="glFile" accept=".xlsx,.xls,.xlsm,.csv">
+    ${S.gl ? `<span class="small">GL ปัจจุบัน: <b>${esc(S.gl.meta.file)}</b> › ${esc(S.gl.meta.sheet)} · ${S.gl.rows.length.toLocaleString()} รายการ · ${esc(S.gl.meta.from)} ถึง ${esc(S.gl.meta.to)} · ยอดยกมา ${S.gl.meta.open} แถว</span>` : '<span class="small muted">ยังไม่ได้นำเข้า GL</span>'}</div>`;
+  if (glImp) { const p = glImp.p;
+    h += `<div class="msg ${Math.abs(p.sum) <= 1 ? 'ok' : 'warn'}" style="margin-top:10px">ไฟล์ ${esc(glImp.file)} › ชีต ${esc(glImp.sheet)} · หัวตารางแถว ${glImp.header} · คอลัมน์ ${GL_HEAD.map(([k, t]) => `${esc(t)}=${glImp.cols[k]}`).join(', ')}<br>
+      ${p.rows.length.toLocaleString()} รายการ · ${esc(p.from)} ถึง ${esc(p.to)} · ยอดยกมา ${p.open} แถว · ผลรวม Dr.(Cr.) ${fmt(p.sum)}${p.skipped ? ` · ข้าม ${p.skipped} แถวที่ไม่มีรหัส` : ''}${glImp.others ? ` · มีชีตอื่นที่หัวคอลัมน์ครบอีก ${glImp.others} ชีต (ใช้ชีตแรก)` : ''}</div>
+      ${p.notInTb.length ? `<div class="msg warn small">รหัสบัญชีใน GL ที่ไม่มีใน TB (ไม่อยู่ในรายการในงบใด จึงไม่ถูกกรองเข้าประชากร): ${p.notInTb.map(x => `${esc(x.code)} ${esc(x.name)} (${x.n} รายการ สุทธิ ${fmt(x.sum)})`).join(' · ')}</div>` : ''}
+      <div class="tblwrap" style="max-height:240px"><table class="t"><thead><tr>${GL_HEAD.map(([k, t]) => `<th${k === 'amt' ? ' class="n"' : ''}>${esc(t)}</th>`).join('')}</tr></thead><tbody>
+      ${p.rows.slice(0, 8).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="n">${fmt(r[5])}</td></tr>`).join('')}
+      ${p.rows.length > 8 ? `<tr><td colspan="6" class="small muted">… อีก ${(p.rows.length - 8).toLocaleString()} รายการ</td></tr>` : ''}</tbody></table></div>
+      <div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-sact="glimport">นำเข้า GL</button><button class="btn" type="button" data-sact="glcancel">ยกเลิก</button></div>`; }
+  h += `</div>`;
+  // งานสุ่ม
+  const avail = LINES.filter(l => S.tb.some(a => S.map[a.code] === l.name));
+  h += `<div class="card"><h2>2. งานสุ่มตัวอย่าง</h2>
+    ${S.samp.length ? `<div class="tblwrap"><table class="t"><thead><tr><th>รายการในงบ</th><th>ด้าน</th><th>วิธี</th><th class="n">ตัวอย่าง</th><th>สถานะ</th><th></th></tr></thead><tbody>
+     ${S.samp.map(sm => { const E = sampEval(sm); return `<tr class="${sm.id === sampSel ? 'sig' : ''}"><td>${esc(sm.line)}</td><td class="small">${SIDE_T[sm.side]}</td><td>${sm.method ? SM_METHOD[sm.method] : '-'}</td><td class="n">${sm.run ? sm.run.picks.length : '-'}</td>
+       <td class="small">${!sm.run ? 'ยังไม่สุ่ม' : E.done ? (E.over ? '<span class="badge bad">เกิน TM</span>' : '<span class="badge ok">ไม่เกิน TM</span>') : `ตรวจแล้ว ${E.tested}/${E.total}`}</td>
+       <td><button class="btn sm" type="button" data-sact="open" data-sid="${sm.id}">เปิด</button> <button class="btn sm danger" type="button" data-sact="del" data-sid="${sm.id}">ลบ</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="small muted">ยังไม่มีงานสุ่ม</p>'}
+    <div class="row" style="margin-top:8px"><select id="sNewLine"><option value="">— เลือกรายการในงบ —</option>${avail.map(l => `<option>${esc(l.name)}</option>`).join('')}</select>
+    <button class="btn pri" type="button" data-sact="new">สร้างงานสุ่ม</button></div></div>`;
+  const sm = S.samp.find(x => x.id === sampSel);
+  if (sm) h += sampPanel(sm, Y);
+  return h + '</div>';
+};
+function sampPanel(sm, Y) {
+  const P = sampPop(sm), q = sampParams(sm, P), st = sampStale(sm, P, q), E = sampEval(sm), r = sm.run;
+  let h = `<div class="card"><h2>3. ${esc(sm.line)}</h2>
+    <h3>ประชากรและการกระทบยอดก่อนสุ่ม</h3>
+    <div class="row"><label class="small">ด้านที่สุ่ม <select id="sSide" data-sk="side">${Object.entries(SIDE_T).map(([k, t]) => `<option value="${k}"${sm.side === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    ${!S.gl ? '<div class="msg warn">ยังไม่ได้นำเข้า GL</div>' : `
+    <div class="tblwrap" style="margin-top:6px"><table class="t"><thead><tr><th>รหัส</th><th>ชื่อบัญชี</th><th class="n">TB ก่อนปรับปรุง ${esc(Y.cy)}</th><th class="n">ผลรวม GL (รวมยอดยกมา)</th><th class="n">ผลต่าง</th></tr></thead><tbody>
+     ${P.rec.map(x => `<tr class="${nz(x.diff) ? 'miss' : ''}"><td class="code">${esc(x.code)}</td><td>${esc(x.name)}</td><td class="n">${fmt(x.tb)}</td><td class="n">${fmt(x.gl)}</td><td class="n">${fmt(x.diff)}</td></tr>`).join('')}
+     <tr class="sum"><td></td><td>รวม</td><td class="n">${fmt(P.tbT)}</td><td class="n">${fmt(P.glT)}</td><td class="n">${fmt(P.diff)}</td></tr></tbody></table></div>
+    ${!nz(P.diff) ? '<div class="msg ok">✓ ผลรวม GL เท่ายอดในงบทดลองก่อนปรับปรุง</div>'
+      : `<div class="msg bad">ผลรวม GL ต่างจาก TB ก่อนปรับปรุง ${fmt(P.diff)} บาท · หยุดการสุ่มจนกว่าจะยืนยันพร้อมเหตุผล</div>
+        ${P.reconOk ? `<div class="msg warn small">ยืนยันแล้ว: ${esc(sm.recon.reason)} (${esc(new Date(sm.recon.at).toLocaleString('th-TH'))}) <button class="btn sm" type="button" data-sact="reconundo">ยกเลิกการยืนยัน</button></div>`
+          : `<label class="f">เหตุผลที่ยอมรับผลต่าง<input class="wide" type="text" id="sRecWhy" data-sk="reconReason" value="${esc(sm.reconReason || '')}"></label><div class="row" style="margin-top:6px"><button class="btn" type="button" data-sact="reconok">ยืนยันผลต่างและไปต่อ</button></div>`}`}
+    <p class="small">ประชากร: <b>${P.count.toLocaleString()}</b> รายการ ยอด <b>${fmt(P.total)}</b> (${SIDE_T[sm.side]}) · ไม่นำมาสุ่ม: ยอดยกมา ${P.openN} แถว ${fmt(P.openSum)}${sm.side !== 'abs' ? ` · อีกด้าน ${P.oppN} รายการ ${fmt(P.oppSum)}` : ''}</p>`}`;
+  // วิธีสุ่ม
+  const pctx = planCalc(), pm = pctx.pm;
+  h += `<h3>วิธีสุ่ม</h3><p class="small muted">ค่าเริ่มต้น: ${esc(sm.defSrc || '-')}</p>
+    <div class="grid"><label class="f">วิธี<select id="sMethod" data-sk="method"><option value=""${sm.method ? '' : ' selected'}>— เลือก —</option>${Object.entries(SM_METHOD).map(([k, t]) => `<option value="${k}"${sm.method === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    ${sm.method === 'MUS' ? `<label class="f">TM (บาท)<input id="sTm" data-sk="tm" inputmode="decimal" value="${esc(sm.tm)}"></label>
+      <label class="f">ความเชื่อมั่น<select id="sConf" data-sk="conf">${Object.entries(CF).sort((a, b) => b[0] - a[0]).map(([k, v]) => `<option value="${k}"${+sm.conf === +k ? ' selected' : ''}>${k}% (CF ${v.toFixed(1)})</option>`).join('')}</select></label>` : ''}
+    ${sm.method === 'Random' ? `<label class="f">TM (บาท)<input id="sTm" data-sk="tm" inputmode="decimal" value="${esc(sm.tm)}"></label><label class="f">จำนวนตัวอย่าง n<input id="sN" data-sk="n" inputmode="numeric" value="${esc(sm.n)}"></label>` : ''}
+    ${sm.method === 'Key' ? `<label class="f">ยอดขั้นต่ำของ Key items (บาท)<input id="sKey" data-sk="keyMin" inputmode="decimal" value="${esc(sm.keyMin)}"></label><label class="f">TM (บาท)<input id="sTm" data-sk="tm" inputmode="decimal" value="${esc(sm.tm)}"></label>` : ''}
+    ${sm.method === 'MUS' || sm.method === 'Random' ? `<label class="f">seed (ตัวเลขหรือข้อความ)<input id="sSeed" data-sk="seed" value="${esc(sm.seed)}"></label>` : ''}</div>`;
+  if (sm.method === 'MUS' && q.n) h += `<p class="small">n = ยอดประชากร ${fmt(P.total)} × CF ${q.cf.toFixed(1)} ÷ TM ${fmt(q.tm)} = ${(P.total * q.cf / q.tm).toFixed(4)} → ปัดขึ้น <b>${q.n}</b> · ช่วง = ${fmt(P.total)} ÷ ${q.n} = <b>${fmt(q.J)}</b> · รายการที่ยอด ≥ ช่วง เป็น Key item อัตโนมัติ (${P.pop.filter(x => x.v * 100 >= q.J * 100 - 1e-6).length} รายการ)</p>`;
+  if (sm.method === 'Key' && q.keyMin > 0 && P.count) { const k = P.pop.filter(x => x.v >= q.keyMin), un = r2(P.total - k.reduce((s, x) => s + x.v, 0)), ref = pm !== null ? pm : q.tm;
+    h += `<p class="small">Key items ${k.length} รายการ ยอด ${fmt(r2(P.total - un))} · ส่วนที่ไม่ได้ตรวจ ${fmt(un)}</p>${ref > 0 && un >= ref && !r ? `<div class="msg warn">ส่วนที่ไม่ได้ตรวจ ${fmt(un)} ≥ PM ${fmt(ref)} ต้องทำ Analytical หรือสุ่มเพิ่มสำหรับส่วนที่เหลือ</div>` : ''}`; }
+  h += q.errs.length ? `<div class="msg warn small"><ul>${q.errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+  h += `<div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-sact="run"${q.errs.length ? ' disabled' : ''}>${r ? 'สุ่มใหม่' : 'สุ่มตัวอย่าง'}</button>
+    ${r ? `<button class="btn" type="button" data-sact="csv">ส่งออก CSV</button>` : ''}</div>`;
+  // ผล
+  if (r) {
+    h += `<h3>ตัวอย่างและผลการตรวจ</h3>${st.map(x => `<div class="msg bad">${esc(x)}</div>`).join('')}
+      <p class="small">สุ่มเมื่อ ${esc(new Date(r.at).toLocaleString('th-TH'))} · ${SM_METHOD[r.method]}${r.conf ? ` ${r.conf}%` : ''} · ${SIDE_T[r.side]}${r.seed ? ` · seed "${esc(r.seed)}"` : ''} · ประชากร ${r.count.toLocaleString()} รายการ ${fmt(r.total)}${r.J ? ` · ช่วง ${fmt(r.J)} · จุดเริ่ม ${fmt(r.start)}` : ''} · ได้ <b>${r.picks.length}</b> รายการ${r.method !== 'Key' ? ` จาก n = ${r.points}` : ''}</p>`;
+    if (r.method === 'MUS' && r.picks.length < r.points) { const mh = r.picks.filter(p => p.hits > 1);
+      h += `<div class="msg warn small">ได้รายการน้อยกว่า n (${r.picks.length} < ${r.points}) เพราะรายการใหญ่ถูกจุดสุ่มหลายจุด จุดที่ซ้ำนับเป็นรายการเดียว: ${mh.map(p => `${esc(p.doc)} ${fmt(p.v)} ถูก ${p.hits} จุด`).join(' · ')}</div>`; }
+    if (r.method === 'Key' && r.untested !== null) { const ref = r.pm !== null ? r.pm : r.tm; if (ref > 0 && r.untested >= ref) h += `<div class="msg warn small">ส่วนที่ไม่ได้ตรวจ ${fmt(r.untested)} ≥ PM ${fmt(ref)} ต้องทำ Analytical หรือสุ่มเพิ่ม</div>`; }
+    h += `<div class="tblwrap"><table class="t"><thead><tr><th>#</th><th>วันที่</th><th>เลขที่เอกสาร</th><th>บัญชี</th><th>รายละเอียด</th><th class="n">ยอดตามบัญชี</th><th>ประเภท</th><th class="n">ยอดที่ตรวจได้</th><th class="n">ผลต่าง</th></tr></thead><tbody>
+      ${E.rows.map((x, i) => `<tr class="${x.p.key ? 'key' : ''}"><td>${i + 1}</td><td class="small">${esc(x.p.d)}</td><td>${esc(x.p.doc)}</td><td class="small"><span class="code">${esc(x.p.code)}</span> ${esc(x.p.name)}</td><td class="small">${esc(x.p.desc)}</td>
+        <td class="n">${fmt(x.p.v)}</td><td class="small">${x.p.key ? '<span class="badge ok">Key item</span>' : 'สุ่ม'}${x.p.hits > 1 ? ` <span class="badge warn">${x.p.hits} จุด</span>` : ''}</td>
+        <td class="n"><input class="aud" id="sa-${i}" data-saud="${i}" inputmode="decimal" value="${esc(x.p.aud)}" placeholder="ยังไม่ตรวจ">${x.bad ? '<div class="small" style="color:var(--bad)">ไม่ใช่ตัวเลข</div>' : ''}</td>
+        <td class="n">${x.diff === null ? '' : fmt(x.diff)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="small muted">กรอกยอดที่ตรวจได้เป็นค่าบวกแบบเดียวกับยอดตามบัญชี · ผลต่าง = ยอดตามบัญชี − ยอดที่ตรวจได้ (บวก = แสดงไว้สูงไป) · ช่องว่าง = ยังไม่ตรวจ</p>`;
+    if (!E.done) h += `<div class="msg warn">ตรวจแล้ว ${E.tested}/${E.total} รายการ${E.bad ? ` · ไม่ใช่ตัวเลข ${E.bad} ช่อง` : ''} · โปรแกรมยังไม่สรุปผลจนกว่าจะกรอกครบทุกรายการ</div>`;
+    else if (st.length) h += `<div class="msg bad">ข้อมูลหรือพารามิเตอร์เปลี่ยนหลังสุ่ม ยังไม่สรุปผล ต้องสุ่มใหม่หรือคืนค่าเดิม</div>`;
+    else {
+      const how = r.method === 'MUS' ? `Key item นับผลต่างเต็มจำนวน รายการอื่นใช้ (ผลต่าง ÷ ยอดตามบัญชี) × ช่วง ${fmt(r.J)}` : r.method === 'Random' ? `อัตราผลต่างของตัวอย่าง ${fmt(E.dsum)} ÷ ${fmt(E.book)} × ยอดประชากร ${fmt(r.total)}` : 'รวมผลต่างของ Key items ที่ตรวจ (ไม่ขยายผลไปส่วนที่ไม่ได้ตรวจ)';
+      h += `<div class="msg ${E.over ? 'bad' : 'ok'}"><b>ผลต่างประมาณการทั้งประชากร ${fmt(E.proj)} บาท ${E.over ? 'เกิน' : 'ไม่เกิน'} TM ${fmt(r.tm)}</b><br><span class="small">${how} · ผลต่างที่พบจริงในตัวอย่าง ${fmt(E.dsum)}</span></div>
+        ${r.method === 'MUS' ? '<p class="small muted">ยอดนี้ยังไม่รวม basic precision และส่วนเผื่อความเสี่ยงจากการสุ่ม ผู้สอบต้องพิจารณาเพิ่มเองก่อนสรุป</p>' : ''}`;
+    }
+  }
+  return h + '</div>';
+}
+
 /* ---------- save / open ---------- */
 function exportText() { const o = JSON.parse(JSON.stringify(S)); o.app = APP; o.schema = SCHEMA; o.savedAt = new Date().toISOString(); return JSON.stringify(o, null, 1); }
 function saveJSON() {
@@ -1147,6 +1637,8 @@ function validate(o) {
   if (!isO(o.ls)) e.push('ls ต้องเป็นออบเจ็กต์'); else Object.entries(o.ls).forEach(([k, v]) => { if (!LINE[k]) e.push(`ls: ไม่รู้จักรายการ ${k}`); if (!isO(v) || !['ยังไม่ตรวจ', 'ตรวจแล้ว'].includes(v.status) || !isS(v.note)) e.push(`ls[${k}] ต้องมี status (ยังไม่ตรวจ/ตรวจแล้ว) และ note`); });
   ['noteText', 'fsText'].forEach(k => { if (!isO(o[k])) e.push(`${k} ต้องเป็นออบเจ็กต์`); else Object.entries(o[k]).forEach(([a, v]) => { if (!isS(v)) e.push(`${k}[${a}] ต้องเป็นข้อความ`); }); });
   if (!isO(o.noteOn)) e.push('noteOn ต้องเป็นออบเจ็กต์'); else Object.entries(o.noteOn).forEach(([a, v]) => { if (typeof v !== 'boolean') e.push(`noteOn[${a}] ต้องเป็น true/false`); });
+  if (o.plan !== undefined) e.push(...validatePlan(o.plan));
+  e.push(...validateSamp(o));
   return e;
 }
 async function importText(txt, confirmFn) {
@@ -1226,7 +1718,55 @@ document.addEventListener('change', e => {
     if (t.dataset.l === 'acct') { const v = t.value.trim(), code = v.split(/\s+/)[0]; const a = S.tb.find(x => x.code === code) || S.tb.find(x => x.name === v); l.code = a ? a.code : v; render(); return; }
     if (t.dataset.l === 'line') { l.line = t.value; edRefresh(); return; } }
 });
+/* ---------- events: แท็บวางแผน (ตัวรับแยก ไม่แตะตัวรับเดิม) ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-pact]'); if (!t) return;
+  if (t.dataset.pact === 'matsave') planSave();
+  if (t.dataset.pact === 'print') doPlanPrint();
+});
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.closest || !t.closest('#planView')) return; const p = PL();
+  if (t.dataset.pk && PCT_KEYS[t.dataset.pk]) { const k = t.dataset.pk, v = parsePct(t.value); planRaw[k] = t.value; p[k] = Number.isNaN(v) ? null : v; touch(); planRerender(t); return; }
+  if (t.dataset.pk === 'bmReason') { p.bmReason = t.value; touch(); planRerender(t); return; }
+  if (t.dataset.psr !== undefined) { const l = t.dataset.psr; p.sig[l] = Object.assign({ on: true, reason: '' }, p.sig[l], { reason: t.value }); touch(); planRerender(t); return; }
+  if (t.dataset.pwhy !== undefined) { rommOf(t.dataset.pwhy).why = t.value; touch(); planRerender(t); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.closest || !t.closest('#planView')) return; const p = PL();
+  if (t.dataset.pk === 'bm' && t.checked) { p.bm = t.value; touch(); planRerender(t); return; }
+  if (t.dataset.psig !== undefined) { const l = t.dataset.psig; p.sig[l] = Object.assign({ on: false, reason: '' }, p.sig[l], { on: t.checked }); touch(); planRerender(t); return; }
+  if (t.dataset.pr) { const r = rommOf(t.dataset.pline), f = t.dataset.pr; r[f] = r[f] || {}; if (t.value) r[f][t.dataset.pa] = t.value; else delete r[f][t.dataset.pa]; touch(); planRerender(t); return; }
+});
+/* ---------- events: แท็บ Sampling (ตัวรับแยก ไม่แตะตัวรับเดิม) ---------- */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-sact]'); if (!t || t.disabled) return;
+  const a = t.dataset.sact, sm = S.samp.find(x => x.id === (t.dataset.sid || sampSel));
+  if (a === 'glimport') doGlImport();
+  if (a === 'glcancel') { glImp = null; render(); }
+  if (a === 'new') { const v = $('#sNewLine').value; if (!v) tell('เลือกรายการในงบ', 'เลือกรายการในงบก่อนสร้างงานสุ่ม'); else sampNew(v); }
+  if (a === 'open' && sm) { sampSel = sm.id; render(); }
+  if (a === 'del' && sm && await ask('ลบงานสุ่ม?', `ลบงานสุ่ม ${esc(sm.line)}${sm.run ? ` (ตัวอย่าง ${sm.run.picks.length} รายการและผลตรวจที่กรอกไว้)` : ''}`, 'ลบ')) { S.samp = S.samp.filter(x => x !== sm); if (sampSel === sm.id) sampSel = null; touch(); render(); }
+  if (!sm) return;
+  if (a === 'reconok') { const P = sampPop(sm), why = String(sm.reconReason || '').trim(); if (!why) { tell('ต้องกรอกเหตุผล', 'กรอกเหตุผลที่ยอมรับผลต่างก่อนยืนยัน'); return; }
+    sm.recon = { diff: P.diff, reason: why, at: new Date().toISOString() }; touch(); render(); }
+  if (a === 'reconundo') { sm.recon = null; touch(); render(); }
+  if (a === 'run') sampRun(sm);
+  if (a === 'csv' && sm.run) sampDownload(sm);
+});
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.closest || !t.closest('#sampView')) return; const sm = S.samp.find(x => x.id === sampSel); if (!sm) return;
+  if (t.dataset.sk && t.tagName === 'INPUT') { sm[t.dataset.sk] = t.value; touch(); planRerender(t); return; }
+  if (t.dataset.saud !== undefined && sm.run) { sm.run.picks[+t.dataset.saud].aud = t.value; touch(); planRerender(t); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'glFile' && t.files && t.files[0]) { onGlFile(t.files[0]); return; }
+  if (!t.closest || !t.closest('#sampView')) return; const sm = S.samp.find(x => x.id === sampSel); if (!sm) return;
+  if (t.dataset.sk && t.tagName === 'SELECT') { sm[t.dataset.sk] = t.dataset.sk === 'conf' ? +t.value : t.value; touch(); planRerender(t); return; }
+});
 window.AP = { get S() { return S; }, compute, bsRows, plRows, buildNotes, lineRows, checks, validate, exportText, importText, placeholders, printHTML, years, LINES };
+Object.assign(window.AP, { planCalc, planSave, validatePlan, PL, BM });
+Object.assign(window.AP, { sampPop, sampParams, sampSelect, sampEval, sampCSV, validateSamp, rng, get sampSel() { return sampSel; } });
 render();
 </script>
 </body>
